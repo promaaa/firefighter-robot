@@ -1,12 +1,13 @@
-"""Electrical numbers of the final design F2: motor bus power and regen from the walking simulation, the brake
-chopper, the pump on the motor bus, the 3S and 5 V budget, battery time, and the fuse and wire check of harness.csv.
+"""Electrical numbers of design F3: motor bus power and regen from the walking simulation, the brake chopper, the 3S
+and 5 V budget, battery time of the robot and of the water trolley, and the fuse and wire check of harness.csv.
 
     uv run python docs/hardware/power_calc.py          -> power_calc.md, power_calc.json, brake_chopper.png (1 min)
     uv run python docs/hardware/power_calc.py check    fuse and wire check of harness.csv + chopper self-check (1 s)
 
-Status: tested in simulation. The walking runs use sim/sim2sim/hw_risks.py (case 7: K 20, D 2, 6 Nm, zero errors
-of 2 degrees, 10 ms command latency) on the F2 model (sim/payload/models/bhl_F2.xml, two R2 tanks, 15.99 kg). Nothing is measured.
-The pump numbers come from sim/water/results/water.json (Kamoer KLP02 24 V with the DMC-101, after relay K1).
+Status: tested in simulation. The walking runs use sim/sim2sim/hw_risks.py (case 7: the gains and torque limits of the ASMR
+MJCF, zero errors of 2 degrees, 10 ms command latency) on the ASMR robot with the F3 parts (16.35 kg), walking with the
+baseline policy. Nothing is measured. Before 2026-11-17 this used the BHL biped with F2 (K 20, D 2, 6 Nm, 15.99 kg).
+The pump runs on the water trolley (docs/hardware/trolley.md). Its numbers come from sim/water/results/water.json.
 """
 import csv
 import json
@@ -109,7 +110,7 @@ def trace_v(bus, dt, n_res, ohm):
 def motor_bus():
     sys.path[:0] = [str(ROOT / "sim/sim2sim"), str(ROOT / "sim/payload")]
     import hw_risks as hw
-    hw.MODEL = "bhl_F2"  # set before the pool forks, as sim/payload/final_check.py does
+    hw.MODEL = "f3"  # payload on the ASMR robot; set before the pool forks
     jobs = [(c, s) for c in hw.s2s.COMMANDS for s in range(SEEDS)]
     with Pool(os.cpu_count()) as pool:
         return pool.starmap(walk_job, jobs, chunksize=1)
@@ -131,6 +132,10 @@ COIL_W = 24 * (0.176 + 0.1)  # W: K1 AEP18024 coil 176 mA (datasheet) + K2 KKA-K
 V3S = (12.6, 11.1, 10.5)  # V: full, nominal, lowest use (3.5 V per cell)
 PACK_3S_WH, PACK_6S_WH, USABLE = 11.1 * 6.0, 22.2 * 5.0, 0.8
 PUMP_DUTY = 0.1  # ASSUMED: the pump sprays 10 % of the mission time
+# Water trolley: 6S 1300 mAh pack BT4 -> F20 -> S10 -> S11 -> DMC-101 -> KLP02
+PACK_TROLLEY_WH = 22.2 * 1.3
+DMC_EFF = 0.9  # ASSUMED efficiency of the DMC-101 controller
+TROLLEY_IDLE_W = 1.0  # ASSUMED: DMC-101 standby 0.5 W, lamp H10 0.4 W, LiPo alarm on the balance lead 0.1 W
 
 
 def budget():
@@ -154,7 +159,7 @@ OHM_M = {10: 3.277e-3, 12: 5.211e-3, 14: 8.286e-3, 16: 13.17e-3, 18: 20.95e-3, 2
 def check_harness(path=HERE / "harness.csv"):
     """Every wire: its fuse (own or upstream) is not above the wire ampacity, the continuous current is at most
     80 % of the fuse, and the drop over the wire is at most 3 % of the rail voltage (one way, x 2 for a pair)."""
-    rows, errors = list(csv.DictReader(open(path))), []
+    rows, errors = list(csv.DictReader(open(path, encoding="utf-8", newline=""))), []
     for r in rows:
         if None in r or None in r.values():
             errors.append(f"{r['id']}: wrong number of fields (a comma inside a field?)")
@@ -206,7 +211,7 @@ def plot(trace, path):
     a1.plot(1000 * t, trace["bus"], color="#2a78d6", lw=1.5)
     a1.axhline(0, color="#52514e", lw=0.8)
     a1.set_ylabel("Net drive power (W)")
-    a1.set_title("Largest regen stretch, vx 0.2 + yaw 0.5, seed 0 (12 drives, F2, case 7)", fontsize=10)
+    a1.set_title("Largest regen stretch, vx 0.2 + yaw 0.5, seed 0 (12 drives, ASMR robot with F3, case 7)", fontsize=10)
     for (k, v), c in zip(trace["v"].items(), ("#eb6834", "#1baf7a")):
         a2.plot(1000 * t, v, color=c, lw=1.8, label=f"brake: {k}")
     a2.axhline(V_TRIP, color="#e34948", lw=1, ls="--")
@@ -223,15 +228,20 @@ def main():
     runs = motor_bus()
     s = summary(runs)
     plot(next(r["trace"] for r in runs if "trace" in r), OUT / "brake_chopper.png")
-    pump = json.loads((ROOT / "sim/water/results/water.json").read_text())["recommended"]
+    pump = json.loads((ROOT / "sim/water/results/water.json").read_text(encoding="utf-8"))["recommended"]
     b = budget()
     harness, errors = check_harness()
     res = dict(motor=s, budget=b, pump=pump, harness_errors=errors)
-    p_pump = pump["watts"] * PUMP_DUTY  # W, mean pump power from the motor bus
-    res["hours_6s_sim"] = 2 * PACK_6S_WH * USABLE / (s["p_batt_walk"] + p_pump)
-    (OUT / "power_calc.json").write_text(json.dumps(res, indent=1, default=float))
+    res["hours_6s_sim"] = 2 * PACK_6S_WH * USABLE / s["p_batt_walk"]  # F3: the pump is on the trolley
+    p_spray = pump["watts"] / DMC_EFF + TROLLEY_IDLE_W  # W from the trolley pack while the pump sprays
+    p_mean = pump["watts"] / DMC_EFF * PUMP_DUTY + TROLLEY_IDLE_W
+    res["trolley"] = dict(wh=PACK_TROLLEY_WH, p_spray=p_spray, p_mean=p_mean,
+                          hours_spray=PACK_TROLLEY_WH * USABLE / p_spray, hours_mean=PACK_TROLLEY_WH * USABLE / p_mean)
+    res["trolley"]["fills"] = res["trolley"]["hours_spray"] * 60 / pump["spray_min"]
+    (OUT / "power_calc.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
     L = ["# Power numbers (generated by docs/hardware/power_calc.py)", "",
-         f"Status: tested in simulation. {s['runs']} walking runs of 20 s on F2 (bhl_F2), case 7, {s['falls']} falls.", "",
+         f"Status: tested in simulation. {s['runs']} walking runs of 20 s on the ASMR robot with the F3 parts, case 7, {s['falls']} falls. "
+         "F3 has no water system on the robot and is 1.4 kg lighter, so these walking powers are an upper estimate for F3.", "",
          "## Motor bus (24 V, two 6S packs through the diode)", "",
          f"- Battery power, walking, mean of the runs: {s['p_batt_walk']:.0f} W (highest run {s['p_batt_walk_max']:.0f} W). "
          f"Standing: {s['p_batt_stand']:.0f} W. Both include {12 * P_STANDBY:.0f} W drive standby (ASSUMED).",
@@ -240,9 +250,8 @@ def main():
          f"- Peak regen of the 12 drives together: {s['p_regen']:.0f} W. Peak regen of one drive: "
          f"{s['p_drive_regen']:.0f} W ({s['p_drive_regen'] / 24:.1f} A at 24 V). Mean regen power: at most "
          f"{s['e_regen_mean_w']:.1f} W in one run.",
-         f"- Pump ({pump['pump']}, through the DMC-101, after relay K1): {pump['watts']:.0f} W or less while it sprays "
-         f"({pump['amps']:.1f} A at 24 V, datasheet). At {100 * PUMP_DUTY:.0f} % spray time (ASSUMED): {p_pump:.1f} W on average.",
-         f"- Battery time, two 6S at 80 % usable, simulated walking power plus the mean pump power: {res['hours_6s_sim']:.1f} h.", "",
+         "- The pump is on the water trolley (F3). The motor packs feed only the 12 drives.",
+         f"- Battery time, two 6S at 80 % usable, simulated walking power: {res['hours_6s_sim']:.1f} h.", "",
          "| Brake option | Peak bus voltage (V) | Peak resistor power (W) | Largest energy per event (J) "
          "| Mean resistor power, worst run (W) | Events per second | Brake current limit per drive (A) |",
          "|---|---|---|---|---|---|---|"]
@@ -261,8 +270,17 @@ def main():
           f"- 3S input: {b['p3s'][0]:.1f} W typical ({b['i3s_nom']:.2f} A at 11.1 V), {b['p3s'][1]:.1f} W peak "
           f"({b['i3s_peak_low']:.1f} A at 10.5 V).",
           f"- 3S battery time at the typical load: {b['hours_3s']:.1f} h.", "",
+          "## Water trolley (6S 1300 mAh pack BT4)", "",
+          f"- Pack {PACK_TROLLEY_WH:.1f} Wh, {100 * USABLE:.0f} % usable.",
+          f"- Spraying: pump ({pump['pump']}) {pump['watts']:.0f} W or less ({pump['amps']:.1f} A at 24 V, datasheet), "
+          f"DMC-101 efficiency {100 * DMC_EFF:.0f} % (ASSUMED), plus {TROLLEY_IDLE_W:g} W standby (ASSUMED): "
+          f"{res['trolley']['p_spray']:.1f} W.",
+          f"- Continuous spray: {res['trolley']['hours_spray']:.1f} h, which is {res['trolley']['fills']:.0f} fills of the "
+          f"{pump['tank_l']:g} L bag ({pump['spray_min']:.1f} min each).",
+          f"- Mission with {100 * PUMP_DUTY:.0f} % spray time (ASSUMED): {res['trolley']['p_mean']:.1f} W on average, "
+          f"{res['trolley']['hours_mean']:.1f} h.", "",
           "## Harness check", "", "All rows pass." if not errors else "\n".join(f"- {e}" for e in errors), ""]
-    (OUT / "power_calc.md").write_text("\n".join(L))
+    (OUT / "power_calc.md").write_text("\n".join(L), encoding="utf-8")
     print("\n".join(L))
 
 
