@@ -1,0 +1,26 @@
+{
+  "unit": "kg",
+  "source": "Weighed parts of the real robot (the 'Weighed values' sheet of the hardware team, 2026-11). One value per body of the course model; left and right are weighed separately. The course model values are the masses in mjcf/asmr2026_humanoid.xml before this file was applied.",
+  "torso_includes_imu": true,
+  "notes": {
+    "base": "Torso with everything mounted, 5410.85 g (2 motors + middle housing 1564.63 g, torso assembly 3200 g, power relay and switch 350 g, profile, IMU and bolts 296.22 g), minus the IMU of 46.0 g that the model has as its own body (torso_includes_imu). Whether the 3 batteries are in this value is to be confirmed (the sheet row 'without the 3 batteries' is empty).",
+    "imu_2": "Not weighed alone: the course value stays.",
+    "legs": "Hip roll and hip yaw links without the link bearing (+9.6 g of bolts), thigh, shank, ankle yoke and foot with the link bearing and bolts, as weighed."
+  },
+  "bodies": {
+    "base":                    {"course": 5.56725,  "measured": 5.36485},
+    "imu_2":                   {"course": 0.046,    "measured": 0.046},
+    "leg_left_hip_roll":       {"course": 0.610295, "measured": 0.77574},
+    "leg_left_hip_yaw":        {"course": 0.610295, "measured": 0.7669},
+    "leg_left_hip_pitch":      {"course": 0.807295, "measured": 0.90315},
+    "leg_left_knee_pitch":     {"course": 0.57817,  "measured": 0.62051},
+    "leg_left_ankle_pitch":    {"course": 0.087,    "measured": 0.16019},
+    "leg_left_ankle_roll":     {"course": 0.60417,  "measured": 0.57774},
+    "leg_right_hip_roll":      {"course": 0.610295, "measured": 0.77536},
+    "leg_right_hip_yaw":       {"course": 0.610295, "measured": 0.76847},
+    "leg_right_hip_pitch":     {"course": 0.807295, "measured": 0.89998},
+    "leg_right_knee_pitch":    {"course": 0.57817,  "measured": 0.62056},
+    "leg_right_ankle_pitch":   {"course": 0.087,    "measured": 0.16015},
+    "leg_right_ankle_roll":    {"course": 0.60417,  "measured": 0.57667}
+  }
+}
