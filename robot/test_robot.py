@@ -60,6 +60,28 @@ def test_pump_watchdogs():
     assert line.get() == 0
 
 
+def test_panel_pump_stops_without_the_page(monkeypatch):
+    import argparse
+    import threading
+    import panel
+    monkeypatch.setattr(panel, "LINK_S", 0.2)
+    p = panel.Panel(argparse.Namespace(source="video:none", mock=True))
+    p.pump.max_spray_s = 0.5
+    threading.Thread(target=p.pump_loop, daemon=True).start()
+    p.set_pump(True)
+    time.sleep(0.1)
+    assert p.pump.on
+    time.sleep(0.3)  # the page asked nothing for longer than LINK_S: off, and it does not come back by itself
+    assert not p.pump.on and not p.want
+    p.set_pump(True)
+    for _ in range(40):  # the page keeps asking, but on for longer than max_spray_s: off until the next ON
+        p.state()
+        time.sleep(0.02)
+    assert not p.pump.on and not p.want
+    p.close()
+    assert p.pump.line.get() == 0
+
+
 def test_pump_estop_and_file_line(tmp_path):
     estop = pm.MemoryLine()
     f = tmp_path / "pin"
@@ -191,3 +213,27 @@ def test_detector_choice(tmp_path, monkeypatch):
     (tmp_path / "bad.py").write_text("raise FileNotFoundError('model.onnx')\n")
     with pytest.raises(SystemExit, match="cannot load the detector"):
         cn.load_detector(tmp_path / "bad.py")
+
+
+def test_panel_record_and_zoom(monkeypatch, tmp_path):
+    import argparse
+    import numpy as np
+    import panel
+    monkeypatch.setattr(panel, "TRIAL_S", 0.0)
+    rgb = np.zeros((480, 640, 3), np.uint8)
+    rgb[240, 320] = 255
+    z = panel.zoom(rgb, 2)
+    assert z.shape == rgb.shape and z[236:244, 316:324].max() > 100  # the centre stays the centre
+    p = panel.Panel(argparse.Namespace(source="video:none", mock=True))
+    p.trial_dir = tmp_path / "trials"
+    p.start_trial("LED candle", "1.5")
+    p.set_zoom(4)  # no setting change during a record
+    assert p.zoom == 1
+    p.trial_frame(rgb, (True, False, False, 0.8, 10.0))  # TRIAL_S = 0: this frame ends the record
+    assert p.trial is None and len(list((tmp_path / "trials").glob("01_LED-candle-1.5m/*.jpg"))) == 1
+    row = p.trials[0]
+    assert (row["found_pct"], row["conf_median"], row["width_px_median"], row["frames"]) == (100, 0.8, 10.0, 1)
+    assert b"LED candle,1.5" in p.trials_csv()
+    p.set_zoom("spots")
+    assert p.zoom == "spots" and panel.zoom(rgb, "spots") is rgb  # the detector zooms on the spots itself
+    p.close()
