@@ -20,6 +20,9 @@ robot/logs/
 sim/firescenes/out/*
 !sim/firescenes/out/contact_sheet.jpg
 sim/sim2sim/results/scene_*.xml
+sim/sim2sim/results/leg_com_sensitivity*/*/runs/
+sim/sim2sim/results/leg_com_sensitivity*/*/compare_*/
+sim/sim2sim/results/fundamental_performance/*/gait/runs/
 
 # Private: full course BOM with order notes, photos of the lab prototype, slide decks
 docs/hardware/bom_full.md
@@ -30,3 +33,5 @@ docs/share/
 logs/
 sim/locomotion/configs/policy_latest.yaml
 /outputs/
+
+*.patch
