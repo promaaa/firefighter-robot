@@ -4,8 +4,9 @@
 보고, 영점 자세(관절 0°)의 엔코더 각도 enc_ref를 계산한다 (legs/bringup.py calibrate와 같은 식, 같은 파일 형식).
 거친 접근 → 3° 후퇴 → 천천히 다시 접근, 여러 번 반복하고, 위치 재현성·거친/정밀 접촉 차이·접촉 때 Iq·눌림량을 기록한다.
 
-대상: 무릎, 발목 pitch, 발목 roll (모델 한계와 메쉬 기구 끝이 같은 관절). hip 세 관절은 모델 한계와 실제 스토퍼가 달라
-이 스크립트로 영점을 잡지 않는다. 실물에서 아직 한 번도 돌려 보지 않았다: 처음에는 --dry_run, 그다음 한 관절씩 낮은 토크로.
+대상: 무릎, 발목 pitch, 발목 roll (모델 한계와 메쉬 기구 끝이 같은 관절)과 hip 세 관절. hip은 MJCF 한계와 메쉬 기구 끝이 달라서
+(hip pitch는 19~24°) 실제 스토퍼가 어느 쪽인지 모른다: --span으로 실제 폭을 재서 어느 모델과 같은지 보고, 저장은 --stop_deg로
+쓸 스토퍼 각을 사람이 정해야 한다. 실물에서는 왼쪽 무릎의 영점 측정만 해 봤다: 처음에는 --dry_run, 그다음 한 관절씩 낮은 토크로.
 
 시작 자세: 로봇을 매달고, 영점 자세(다리가 곧게, 발바닥이 평평하게)에 손으로 ±12° 이내로 맞춘 뒤 드라이버 전원을 켠다.
 이 관절 앞쪽(몸통 쪽) 관절은 현재 위치로 고정(CLOSED_LOOP)하고 시험한다. Ctrl+C, 통신 끊김, 에러, 토크 초과면 모두 IDLE로 만든다.
@@ -55,18 +56,19 @@ DRIVE = {
     "right_hip_pitch": (-1, -108.75, 56.25, "hi"), "right_knee_pitch": (-1, 0.0, 140.0, "lo"),
     "right_ankle_pitch": (-1, -30.0, 60.0, "lo"), "right_ankle_roll": (-1, -15.0, 15.0, "hi"),
 }
-AUTO = ("knee_pitch", "ankle_pitch", "ankle_roll")
-SPAN_OK = ("ankle_pitch", "ankle_roll")           # 무릎의 반대쪽은 140° 굽혀야 해서 제외
+HIPS = ("hip_roll", "hip_yaw", "hip_pitch")
+SPAN_TOL_DEG = 3.0                                # 실제 폭과 모델 폭이 이만큼 안이면 같다고 본다
+# 수업 모델 v1 메쉬 충돌 검사의 한계 [deg] (실측이 아님). MotorTestGUI/motorgui/config.py의 MECH_STOPS_DEG를
+# 이 표의 드라이브 좌표(MJCF와 부호가 반대인 관절이 있음)로 바꾼 값. None = 자료 없음 (hip roll은 양쪽 모두 없음).
+# 무릎과 발목은 메쉬 한계가 MJCF 한계와 같다고 적혀 있다.
+MESH = {k: (v[1], v[2]) for k, v in DRIVE.items() if k.split("_", 1)[1] not in HIPS}
+MESH.update({
+    "left_hip_yaw": (-53.38, None), "left_hip_pitch": (-133.09, 75.55),
+    "right_hip_yaw": (None, 54.85), "right_hip_pitch": (-133.11, 75.55),
+})
 START_TOL_DEG = 12.0                              # 시작 자세 허용 오차 (24° 칸 판단과 같은 값)
 CONTROL_POSITION, INPUT_PASSTHROUGH = 3, 1       # ODrive 0.5.1 control_mode, input_mode
 HOLD_ERR_DEG = 2.0                                # 고정한 앞쪽 관절이 이만큼 밀리면 중단
-
-CHECK_TEXT = {
-    "knee_pitch": "옆에서: 허벅지 평평한 면과 정강이 평평한 면에 휴대폰을 각각 대고 기울기를 잰다. 두 값의 차이 = 무릎 각도 (영점 0°).",
-    "ankle_pitch": "옆에서: 발바닥(또는 발 위 평평한 면)이 수평(0°)인지, 정강이 평평한 면이 수직(0°)인지 잰다.",
-    "ankle_roll": "앞에서: 발바닥이 수평(0°)인지 잰다. 정강이 면의 기울기와의 차이가 발목 roll 각도 (영점 0°).",
-}
-
 
 class Abort(RuntimeError):
     pass
@@ -160,7 +162,11 @@ class Session:
         kt = params.MOTORS[self.motor]["kt"]
         self.iq_guard = args.torque_guard / (kt * params.GEAR_RATIO)       # 관절 토크 [Nm] -> 모터 전류 [A]
         self.stop_deg = self.lo if self.side == "lo" else self.hi
+        if args.stop_deg is not None:
+            self.stop_deg = args.stop_deg                  # 사람이 정한 스토퍼 각 (hip)
         self.other_deg = self.hi if self.side == "lo" else self.lo
+        self.mesh_lo, self.mesh_hi = MESH.get(key, (None, None))
+        self.is_hip = part in HIPS
         self.dir_turn = self.sign * (-1 if self.side == "lo" else +1)        # 스토퍼 쪽으로 가는 모터 위치 방향
 
     # ---- 읽기와 감시 ----
@@ -263,6 +269,7 @@ class Session:
     # ---- 움직임 ----
     def move_to(self, end, speed_deg_s, phase, tol_deg=0.3, timeout=120.0):
         """목표를 속도 제한으로 end까지 옮기고 도착(실제 위치가 tol 안)할 때까지 기다린다."""
+        timeout = max(timeout, abs(end - self.target) * TURN_DEG / speed_deg_s * 1.5 + 15.0)
         t_start = time.monotonic()
         last = t_start
         while True:
@@ -281,6 +288,7 @@ class Session:
     def approach(self, direction, max_travel_deg, speed_deg_s, phase):
         """목표를 direction(모터 위치의 +1/-1) 쪽으로 speed [deg/s]로 밀며 스토퍼를 찾는다. 접촉 정보를 돌려준다."""
         a = self.args
+        time_limit = max(a.timeout, max_travel_deg / speed_deg_s * 1.5 + 15.0)
         s0 = self.tick(phase)
         start = s0["pos"]
         limit = self.target + direction * max_travel_deg / TURN_DEG
@@ -313,7 +321,7 @@ class Session:
                 return self._contact(s, "정지", err, moved, now - t_start)
             if abs(limit - self.target) < 1e-9 and abs(limit - s["pos"]) * TURN_DEG < 0.3:
                 raise Abort(f"{phase}: 최대 이동 거리 {max_travel_deg:.0f}° 안에서 스토퍼를 못 찾았습니다")
-            if now - t_start > a.timeout:
+            if now - t_start > time_limit:
                 raise Abort(f"{phase}: 시간 초과")
 
     def _contact(self, s, how, err, moved, dur):
@@ -347,9 +355,18 @@ def enc_ref_from(p_turn, sign, q_known_deg):
     return (p_turn + sign * (0.0 - math.radians(q_known_deg)) * TPR) % 1.0
 
 
+def reach_deg(sess, near=True):
+    """그쪽 스토퍼를 찾을 때 가야 할 거리의 기준 [deg]: 모델 두 가지(MJCF, 메쉬) 중 먼 쪽."""
+    cands = [abs(sess.stop_deg if near else sess.other_deg)]
+    mesh = sess.mesh_lo if (sess.side == "lo") == near else sess.mesh_hi
+    if mesh is not None:
+        cands.append(abs(mesh))
+    return max(cands)
+
+
 def run_measure(sess, args):
     a = args
-    travel = abs(sess.stop_deg) + START_TOL_DEG + 8.0 if a.max_travel is None else a.max_travel
+    travel = reach_deg(sess, True) + START_TOL_DEG + 8.0 if a.max_travel is None else a.max_travel
     trials = []
     start_pos = sess.link.get(sess.node)["enc"][0]
     for i in range(a.repeat):
@@ -363,17 +380,17 @@ def run_measure(sess, args):
         print(f"    접촉({f['how']}): 위치 {f['pos']:.5f} turn, 놓은 뒤 {free:.5f} turn, Iq {f['iq'] if f['iq'] is None else round(f['iq'], 2)} A")
         trial = {"coarse_turn": c["pos"], "fine_turn": f["pos"], "free_turn": free,
                  "coarse_iq": c["iq"], "fine_iq": f["iq"], "coarse_err_deg": c["err_deg"], "fine_err_deg": f["err_deg"]}
-        if a.span and part_of(sess.key) in SPAN_OK:
+        if a.span:
             other_dir = -sess.dir_turn
             print("--- 반대쪽 스토퍼 (폭 측정)")
             sess.move_to(start_pos, a.return_speed, f"return_mid{i + 1}")
-            span_travel = abs(sess.other_deg) + START_TOL_DEG + 8.0
+            span_travel = reach_deg(sess, False) + START_TOL_DEG + 8.0
             o = sess.approach(other_dir, span_travel, a.coarse_speed, f"span_coarse{i + 1}")
             sess.move_to(o["pos"] - other_dir * a.backoff_deg / TURN_DEG, a.backoff_speed, f"span_backoff{i + 1}")
             o = sess.approach(other_dir, a.backoff_deg + 6.0, a.fine_speed, f"span_fine{i + 1}")
             trial["other_turn"] = o["pos"]
             trial["other_iq"] = o["iq"]
-        sess.move_to(start_pos, a.return_speed, f"return{i + 1}")
+        sess.move_to(start_pos, a.return_speed, f"return{i + 1}", tol_deg=1.5)
         trials.append(trial)
     return trials
 
@@ -394,22 +411,46 @@ def summarize(sess, trials, args):
            "std_deg": std(rel), "fine_std_deg": std(fine),
            "mean_coarse_minus_fine_deg": mean(coarse_fine), "mean_press_deg": mean(press)}
     print()
-    print(f"=== {sess.key} (node {sess.node}, 스토퍼 {sess.side} = 모델 {sess.stop_deg:+.2f}°, 접근 방향 {sess.dir_turn:+d}) ===")
+    label = "지정" if args.stop_deg is not None else "모델"
+    print(f"=== {sess.key} (node {sess.node}, 스토퍼 {sess.side} = {label} {sess.stop_deg:+.2f}°, 접근 방향 {sess.dir_turn:+d}) ===")
     print(f"{'시험':>4} {'정밀 접촉 상대[deg]':>20} {'거친-정밀[deg]':>15} {'눌림(접촉-놓음)[deg]':>22} {'정밀 Iq[A]':>11} {'enc_ref[turn]':>14}")
     for i, t in enumerate(trials):
         iq = "-" if t["fine_iq"] is None else f"{t['fine_iq']:.2f}"
         print(f"{i + 1:>4} {fine[i]:>20.3f} {coarse_fine[i]:>15.3f} {press[i]:>22.3f} {iq:>11} {ref[i]:>14.6f}")
     print(f"재현성(표준편차): enc_ref {out['std_deg']:.3f}° | 정밀 접촉 위치 {out['fine_std_deg']:.3f}° | 평균 눌림 {out['mean_press_deg']:.3f}° | 평균 거친-정밀 {out['mean_coarse_minus_fine_deg']:.3f}°")
     print(f"enc_ref 후보 = {enc_ref:.6f} turn  (사용한 위치: {'접촉 순간' if args.use == 'contact' else '밀지 않고 놓은 뒤'}, 눌림 보정 {args.press_deg:+g}°)")
+    out["stop_deg_used"] = sess.stop_deg
     if all("other_turn" in t for t in trials):
         spans = [abs(t["other_turn"] - t["fine_turn"]) * TURN_DEG for t in trials]
+        real = mean(spans)
         model_span = abs(sess.hi - sess.lo)
-        out["span_deg"] = mean(spans)
+        both = sess.mesh_lo is not None and sess.mesh_hi is not None
+        mesh_span = abs(sess.mesh_hi - sess.mesh_lo) if both else None
+        out["span_deg"] = real
         out["model_span_deg"] = model_span
-        print(f"실제 가동 폭 {mean(spans):.2f}° (시험 {', '.join(f'{x:.2f}' for x in spans)}) | 모델 폭 {model_span:.2f}° | 차이 {mean(spans) - model_span:+.2f}°")
-        out["span_ok"] = abs(mean(spans) - model_span) <= 3.0
+        out["mesh_span_deg"] = mesh_span
+        print(f"실제 가동 폭 {real:.2f}° (시험 {', '.join(f'{x:.2f}' for x in spans)}) | 모델(MJCF) 폭 {model_span:.2f}° | 차이 {real - model_span:+.2f}°")
+        mjcf_ok = abs(real - model_span) <= SPAN_TOL_DEG
+        mesh_ok = mesh_span is not None and abs(real - mesh_span) <= SPAN_TOL_DEG
+        if mesh_span is not None:
+            print(f"  메쉬 기구 폭 {mesh_span:.2f}° | 차이 {real - mesh_span:+.2f}°")
+        elif sess.is_hip:
+            print("  메쉬 폭: 한쪽 한계만 알려져 있어 폭을 비교할 수 없습니다 (MJCF 폭만 비교)")
+        out["span_ok"] = mjcf_ok or mesh_ok
+        if mesh_ok and (not mjcf_ok or abs(real - mesh_span) < abs(real - model_span)):
+            out["closest"] = "mesh"
+            near = sess.mesh_lo if sess.side == "lo" else sess.mesh_hi
+        elif mjcf_ok:
+            out["closest"] = "mjcf"
+            near = (sess.lo if sess.side == "lo" else sess.hi)
+        else:
+            out["closest"] = None
+            near = None
         if not out["span_ok"]:
-            print("  ※ 폭이 3° 넘게 다릅니다: 스토퍼가 모델과 같다는 가정이 틀렸을 수 있습니다. 확인 전에는 저장하지 마세요.")
+            print(f"  ※ 폭이 두 모델 모두와 {SPAN_TOL_DEG:g}° 넘게 다릅니다: 스토퍼가 모델과 같다는 가정이 틀렸을 수 있습니다. 확인 전에는 저장하지 마세요.")
+        elif near is not None and sess.is_hip:
+            names = {"mesh": "메쉬 기구", "mjcf": "MJCF"}
+            print(f"  → 실제 폭은 {names[out['closest']]}와 같습니다. 이 모델로 영점을 잡으려면 저장할 때 --stop_deg {near:+.2f}")
     old = json.loads(Path(args.calib).read_text()).get(sess.key, {}).get("enc_ref") if Path(args.calib).exists() else None
     if old is not None:
         diff = wrap_turn(enc_ref - old) * TURN_DEG
@@ -440,15 +481,13 @@ def run_check(sess, args):
     if abs(q) > START_TOL_DEG:
         print(f"  ※ {START_TOL_DEG:g}°를 넘습니다: 24° 칸이 틀렸거나 영점 자세에서 멀리 있습니다. 다리를 영점 자세로 두고 다시 전원을 켜세요.")
         return
-    print("측정 방법:", CHECK_TEXT.get(part_of(sess.key), "(hip은 이 스크립트의 대상이 아님)"))
-    print("허용 오차를 ±1°로 두고 휴대폰 수평계(앞뒤·좌우 방향)로 확인한다. 몸통이 수평인지 먼저 본다.")
     if not args.go:
-        print("0° 자세로 보내서 측정하려면 --go를 붙이세요.")
+        print("스토퍼에 기댄 자세에서는 0° 근처여야 합니다. 0° 자세로 보내려면 --go를 붙이세요 (눈으로 곧게 서는지 봅니다).")
         return
     sess.start()
     print("0° 자세로 이동합니다 (고정 관절: 앞쪽 관절들)")
     sess.move_to(p - d, args.return_speed, "check_go")
-    input("0° 자세입니다. 측정하고 Enter를 누르면 힘을 풉니다. ")
+    input("0° 자세입니다. 확인하고 Enter를 누르면 힘을 풉니다 (다리를 받치세요). ")
 
 
 def open_virtual(args, key, sess_nodes):
@@ -495,7 +534,9 @@ def main():
     ap.add_argument("--save", action="store_true", help="결과 enc_ref를 --calib 파일에 쓴다")
     ap.add_argument("--force", action="store_true", help="재현성 검사를 통과하지 못해도 저장")
     ap.add_argument("--calib", default=str(CALIB), help="calibration.json 경로 (기본 legs/calibration.json)")
-    ap.add_argument("--span", action="store_true", help="반대쪽 스토퍼까지 실제 폭도 잰다 (발목 pitch, roll만)")
+    ap.add_argument("--span", action="store_true", help="반대쪽 스토퍼까지 실제 폭도 잰다 (hip은 항상 켜짐)")
+    ap.add_argument("--stop_deg", type=float, default=None,
+                    help="접근하는 스토퍼의 관절 각 [deg, 이 표의 드라이브 좌표]. hip은 이걸 줘야 저장한다 (--span 결과의 '→' 줄 참고)")
     ap.add_argument("--check", action="store_true", help="저장된 영점으로 읽은 각도를 보여 준다")
     ap.add_argument("--go", action="store_true", help="--check와 함께: 0°로 이동하고 Enter까지 유지")
     ap.add_argument("--use", choices=["free", "contact"], default="free", help="enc_ref에 쓸 위치: 밀지 않고 놓은 뒤 / 접촉 순간")
@@ -517,8 +558,6 @@ def main():
     args = ap.parse_args()
 
     key = args.joint if args.joint in DRIVE else joint_key(bench_joints.find(args.joint)[0])
-    if part_of(key) not in AUTO and not args.check:
-        sys.exit(f"{key}: 이 스크립트는 {', '.join(AUTO)}만 다룹니다 (hip은 모델 한계와 실제 스토퍼가 달라 따로 다룹니다).")
     if args.repeat < 1:
         sys.exit("--repeat는 1 이상")
     _, node, motor = bench_joints.find(key)
@@ -533,7 +572,7 @@ def main():
         bus = cs.open_bus(args)
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.datetime.now(datetime.UTC).astimezone().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.datetime.now(datetime.timezone.utc).astimezone().strftime("%Y%m%d_%H%M%S")  # noqa: UP017 (timezone.utc: also Python 3.10)
     log_path = LOG_DIR / f"{stamp}_{key}.csv"
     link = Link(bus, [n for n, _ in chain_nodes])
     sess = None
@@ -546,8 +585,10 @@ def main():
             print(f"{key}: node {node} ({motor}), 고정할 앞쪽 관절 node {sess.holds or '없음'}")
             for n, p in report:
                 print(f"  node {n}: 엔코더 {p:.5f} turn")
-            print(f"스토퍼: {sess.side} = 모델 {sess.stop_deg:+.2f}° | 접근 방향 {sess.dir_turn:+d} | 접촉 판정 Iq ≥ {sess.iq_guard:.2f} A "
-                  f"(관절 {args.torque_guard:g} Nm) | 최대 {abs(sess.stop_deg) + START_TOL_DEG + 8:.0f}°")
+            shown_travel = reach_deg(sess, True) + START_TOL_DEG + 8 if args.max_travel is None else args.max_travel
+            src = "지정" if args.stop_deg is not None else "모델"
+            print(f"스토퍼: {sess.side} = {src} {sess.stop_deg:+.2f}° | 접근 방향 {sess.dir_turn:+d} | 접촉 판정 Iq ≥ {sess.iq_guard:.2f} A "
+                  f"(관절 {args.torque_guard:g} Nm) | 최대 {shown_travel:.0f}°")
             if args.dry_run:
                 print("--dry_run: 여기까지 읽기만 했습니다.")
                 return
@@ -555,6 +596,10 @@ def main():
                 run_check(sess, args)
                 return
             input("로봇이 매달려 있고 영점 자세(±12°)이며 전원 차단 수단이 손 닿는 곳에 있나요? Enter로 시작, Ctrl+C로 취소 ")
+            if sess.is_hip:
+                args.span = True
+                print("hip: 다리가 크게 휘두르며 양쪽 스토퍼까지 갑니다. 다리 주변(다른 다리, 몸통, 손)을 비우고 시작하세요.")
+                print("     중력 토크가 크면 접촉(Iq)이 스토퍼보다 일찍 잡힙니다: 이동량이 모델 거리보다 많이 짧으면 --torque_guard를 올립니다.")
             sess.start()
             trials = run_measure(sess, args)
             sess.idle_all()
@@ -564,6 +609,8 @@ def main():
             if args.save:
                 if out["std_deg"] > 0.5 and not args.force:
                     print(f"재현성이 나쁩니다 (표준편차 {out['std_deg']:.2f}° > 0.5°): 저장하지 않았습니다. 원인을 보고 다시 하거나 --force")
+                elif sess.is_hip and args.stop_deg is None and not args.force:
+                    print("hip은 --stop_deg로 쓸 스토퍼 각을 정해야 저장합니다 (위 '→ 저장하려면' 줄 참고). 저장하지 않았습니다.")
                 elif out.get("span_ok") is False and not args.force:
                     print("가동 폭이 모델과 3° 넘게 달라서 저장하지 않았습니다 (원인을 확인하거나 --force)")
                 elif args.repeat < 2 and not args.force:
