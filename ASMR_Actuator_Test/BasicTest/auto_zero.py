@@ -56,7 +56,7 @@ DRIVE = {
     "right_ankle_pitch": (-1, -30.0, 60.0, "lo"), "right_ankle_roll": (-1, -15.0, 15.0, "hi"),
 }
 AUTO = ("knee_pitch", "ankle_pitch", "ankle_roll")
-SPAN_OK = ("ankle_pitch", "ankle_roll")           # 무릎의 반대쪽은 140° 굽혀야 해서 제외
+SPAN_OK = ("knee_pitch", "ankle_pitch", "ankle_roll")
 START_TOL_DEG = 12.0                              # 시작 자세 허용 오차 (24° 칸 판단과 같은 값)
 CONTROL_POSITION, INPUT_PASSTHROUGH = 3, 1       # ODrive 0.5.1 control_mode, input_mode
 HOLD_ERR_DEG = 2.0                                # 고정한 앞쪽 관절이 이만큼 밀리면 중단
@@ -373,7 +373,7 @@ def run_measure(sess, args):
             o = sess.approach(other_dir, a.backoff_deg + 6.0, a.fine_speed, f"span_fine{i + 1}")
             trial["other_turn"] = o["pos"]
             trial["other_iq"] = o["iq"]
-        sess.move_to(start_pos, a.return_speed, f"return{i + 1}")
+        sess.move_to(start_pos, a.return_speed, f"return{i + 1}", tol_deg=1.5)
         trials.append(trial)
     return trials
 
