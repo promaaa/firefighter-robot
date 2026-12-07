@@ -139,6 +139,11 @@ sim_body_masses:
   leg_right_ankle_pitch: 0.16015
   leg_left_ankle_roll: 0.57774
   leg_right_ankle_roll: 0.57667
+sim_body_coms:
+  base:
+  - -0.007
+  - -0.001
+  - 0.7398
 joint_friction:
   coulomb:
   - 0.36

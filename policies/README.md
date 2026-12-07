@@ -21,6 +21,9 @@ Each folder holds `model_<iteration>.pt` (RSL-RL checkpoint), `policy.onnx` (dep
 | **`real_clamp9`** | `…-RealClamp9-v0` | **Walked on the real robot (25 Nov 2026).** Clamp 9 N m | 45 |
 | **`real_clamp6`** | `…-RealClamp6-v0` | **Walked on the real robot (25 Nov 2026).** Clamp 6 N m; weaker sideways and turning | 45 |
 | `real_walk` | `…-Real-v0` | Real-robot model with a 6 N m torque limit; base checkpoint of the clamp policies. On 24 Nov it leaned forward on the robot | 45 |
+| `real_walk_com` | `…-Real-v0` | `real_walk` retrained with the measured torso CoM (base CoM (-0.0035, -0.0018, 0.666) -> (-0.007, -0.001, 0.7398) m). Base checkpoint of `real_clamp12_com` <confirm>. Not tried on the robot | 45 |
+| **`real_clamp12_com`** | `…-RealClamp12-v0` | `real_clamp12` retrained with the measured torso CoM (same task, 50 Hz, Radxa torque clamp 12 N m). Fine-tuned from `real_walk_com`, run `2026-11-30_08-14-40_from_measured_base`, `model_9998.pt` <confirm>. Not tried on the robot | 45 |
+| `real_clamp12_highstep` | `…-RealClamp12-Gait-v0` | `real_clamp12_com` fine-tuned for fewer, higher steps: single-support time rewarded up to 0.25 s (weight 4, was 0.4 s and 1), new swing height reward (target 3 cm, weight 5), 2000 iterations. Not tried on the robot | 45 |
 
 alpha 1 means torso mass +-1.5 kg, leg mass +-20 %, centre of mass +-3 cm, foot friction 0.8 +- 0.4.
 

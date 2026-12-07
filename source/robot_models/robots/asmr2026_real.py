@@ -284,6 +284,8 @@ class RealRobotArticulation(Articulation):
         super()._initialize_impl()
         if self.cfg.body_masses:
             self._set_body_masses(self.cfg.body_masses)
+        if self.cfg.body_coms:
+            self._set_body_coms(self.cfg.body_coms)
         num_envs, num_joints = self.num_instances, self.num_joints
         self._obs_length = max(self.cfg.joint_obs_delay_steps[1], self.cfg.imu_obs_delay_steps[1]) + 1
         shape = (self._obs_length, num_envs)
@@ -315,6 +317,26 @@ class RealRobotArticulation(Articulation):
         self.root_physx_view.set_inertias(inertias, indices)
         self._data.default_mass = masses.clone()
         self._data.default_inertia = inertias.clone()
+
+    def _set_body_coms(self, body_coms: dict[str, tuple[float, float, float]]):
+        """Set body centers of mass (m, in the body frame), as the nominal values that the CoM randomization events
+        start from (they read the CoMs the asset has when the event manager is built, after this call). The inertia
+        is left as it is: it is about the CoM, and a shift of a few cm changes it little."""
+        coms = self.root_physx_view.get_coms()
+        for name, com in body_coms.items():
+            body_ids, _ = self.find_bodies(name)
+            new = torch.tensor(com, dtype=coms.dtype, device=coms.device)
+            model = torch.tensor(MODEL_BODY_COMS[name], dtype=coms.dtype, device=coms.device)
+            old = coms[0, body_ids[0], :3].clone()
+            if torch.linalg.norm(old - model) > 0.05:
+                raise ValueError(
+                    f"CoM of {name} in the loaded asset is {old.tolist()} m, not near the course model's "
+                    f"{MODEL_BODY_COMS[name]}: the body frame of the asset is not the model's, so the measured CoM "
+                    "(given in the model's base frame) cannot be set directly."
+                )
+            coms[:, body_ids, :3] = new
+            print(f"[INFO] CoM of {name}: {[round(v, 4) for v in old.tolist()]} -> {list(com)} m")
+        self.root_physx_view.set_coms(coms, torch.arange(self.num_instances))
 
     def reset(self, env_ids: Sequence[int] | None = None):
         super().reset(env_ids)
@@ -406,6 +428,8 @@ class RealRobotArticulationCfg(ArticulationCfg):
     """Half width (rad/s) of the gyro bias per axis, drawn uniformly at every reset."""
     body_masses: dict[str, float] = {}
     """Body masses (kg) replacing the USD's, with the inertia scaled along; empty keeps the USD masses."""
+    body_coms: dict[str, tuple[float, float, float]] = {}
+    """Body centers of mass (m, body frame) replacing the USD's; empty keeps the USD's. Only the position moves."""
 
 
 ##
@@ -437,7 +461,8 @@ GYRO_BIAS = 0.02
 # filled by 2026-11-23), kg. The leg links are 0.04-0.17 kg heavier than the course model (motor mass missing from
 # the model, as suspected), the foot 0.03 kg lighter: 3.80 kg per leg against 3.30. The torso with everything mounted
 # weighs 5.411 kg including the IMU (the sheet counts 0.35 kg of it as an estimate for the power relay and switch);
-# the IMU stays its own body here at the model's 46 g. The CoM and inertia shape of each link stay the model's.
+# the IMU stays its own body here at the model's 46 g. The CoM and inertia shape of each link stay the model's,
+# except the torso's CoM (MEASURED_BODY_COMS below).
 MEASURED_BODY_MASSES = {
     "base": 5.41085 - 0.046,
     "leg_left_hip_roll": 0.77574,
@@ -453,6 +478,22 @@ MEASURED_BODY_MASSES = {
     "leg_left_ankle_roll": 0.57774,
     "leg_right_ankle_roll": 0.57667,
 }
+
+# Center of mass of the torso, measured on the real robot with everything mounted (2026-11-29, Hongjun and Cheolhee;
+# the torso weighed 5.411 kg), as a point in the aluminium frame of 250 x 100 x 200 mm profiles: 124 mm from the
+# right side of the 250 mm length, 57 mm from the front of the 100 mm length, 94 mm below the top of the frame.
+# In the model's base frame (+X forward, +Y left, +Z up; the CAD cad/SOBANG-I_Full_Assembly.step is in the same frame
+# turned by 90 deg about z: base X = -CAD y, base Y = CAD x, z the same; checked on the torso mesh and the hip
+# roll joint): the 250 mm rails are at Y +-125 mm, the 100 mm rails at X +-50 mm (the frame is +-70 mm deep), the
+# frame top is at z = 833.8 mm. So
+#   X = +50 - 57 = -7 mm   (the front end of the 100 mm length is at X = +50; the CoM is 7 mm behind the middle)
+#   Y = -125 + 124 = -1 mm (the right end of the 250 mm length is at Y = -125)
+#   Z = 833.8 - 94 = 739.8 mm (the top of the frame is at 833.8)
+# The model's own torso CoM is (-3.5, -1.8, 666.0) mm (MODEL_BODY_COMS): the real torso is 74 mm higher (the
+# batteries and electronics sit higher than in the course model). The inertia stays the model's.
+MEASURED_BODY_COMS = {"base": (-0.007, -0.001, 0.7398)}
+MODEL_BODY_COMS = {"base": (-0.00352083, -0.00175681, 0.66599)}
+"""Measured CoM (m, base frame) and the CoM of the course model it replaces."""
 
 _BACKLASH_COMMON = dict(
     backlash_range=BACKLASH_RANGE,
@@ -497,5 +538,6 @@ ASMR2026_HUMANOID_REAL_CFG = RealRobotArticulationCfg(
     imu_tilt_range=IMU_TILT,
     gyro_bias_range=GYRO_BIAS,
     body_masses=MEASURED_BODY_MASSES,
+    body_coms=MEASURED_BODY_COMS,
 )
 """The course humanoid with the real robot's link masses, actuators, sensor delays and the BHL-like standing pose."""

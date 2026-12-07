@@ -9,7 +9,8 @@ joint measurements on the real robot (see source.robot_models.robots.asmr2026_re
   targets together) and action delay (2-6 ms), at a 2 ms physics step;
 - the policy observes the encoders (motor side) and the IMU with delays (0-6 ms; the IMU is a BMI088), with the
   joint position noise lowered to +- 0.01 rad (user choice 11-23);
-- the link masses weighed on the real robot (asmr2026_real.MEASURED_BODY_MASSES), no payload (no hose unit in the
+- the link masses weighed on the real robot (asmr2026_real.MEASURED_BODY_MASSES) and the torso CoM measured on it
+  (asmr2026_real.MEASURED_BODY_COMS; the CoM randomization below adds its offsets to it), no payload (no hose unit in the
   first test), the measured armature range (hip/knee 0.018-0.034, ankle 0.0056-0.014 kg m^2), and IMU mounting tilt
   (+- 2 deg) and gyro bias (+- 0.02 rad/s);
 - policy at 50 Hz (BHL: 25 Hz): the 20 ms period leaves room for reading 12 joints (p99 10.4 ms) and inference on

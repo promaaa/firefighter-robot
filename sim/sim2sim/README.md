@@ -103,6 +103,67 @@ The ASMR model already holds measured leg masses and fitted armature and frictio
 `gap_study.py` uses optional settings of `hw_risks.simulate()`: another model and policy, an IMU tilt, gear play, a hose pull,
 and the time at the torque limit per joint. The cases of `hw_risks.py` do not use them.
 
+## Experiments on a walking policy (MuJoCo)
+
+An experiment is a named set of measurements on a walking policy of `policies/` (a folder with `policy.yaml`; the real-robot effects,
+link masses and torque clamp are those of the policy). Every experiment writes to `results/<experiment>/<policy>/`, so the results of
+several policies and experiments stay side by side. `scripts/sim2sim/evaluate_policy.py` runs an experiment by name; without
+`--experiment` it runs `fundamental_performance`.
+
+| Experiment | What it measures | Script behind it |
+|---|---|---|
+| `fundamental_performance` (default) | The policy as it was trained: tracking of the commands, single-support time, steps per second, swing height, torso angular speed and tilt, torque above the clamp, falls. `gait/`: mean ± std over the seeds. `scenes/`: two continuous videos with torque and tracking plots | `eval_leg_com_sensitivity_mujoco.py --mode base`, `scenario/check_clamp_mujoco.py` |
+| `leg_com_sensitivity` | The CoM of every leg link moved by its own random offset (x, y, z, xyz; 0.5 to 5 cm). Signs differ between links and partly cancel | `eval_leg_com_sensitivity_mujoco.py` |
+| `leg_com_sensitivity_bias` | The CoM of all 12 leg links moved the same way (forward, back, up, down, left, right, out, in; 1 to 5 cm): a systematic error such as a motor missing from the CAD | `eval_leg_com_sensitivity_mujoco.py --mode bias` |
+| `policy_comparison` | Two policies walk the two scenes at the same time with the same commands and seed: a side by side video per scene and a table (falls, torque above the limit, velocity reached per command). Needs `--compare_policy` | `scenario/compare_policies_mujoco.py` |
+
+```bash
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --policy NAME                       # fundamental_performance
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --policy NAME --experiment leg_com_sensitivity_bias --video
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --policy NAME --experiment policy_comparison --compare_policy OTHER   # NAME left, OTHER right
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --list                              # the experiments and their commands
+```
+
+`--seeds` (default 6) and `--jobs` (default 2) go to the gait runs; `--video` makes the side by side video of the run that changed the walk
+most after a leg CoM experiment; `--no_video` leaves the scenes of the fundamental performance without videos; `--dry_run` prints the commands.
+The scripts behind have more options (ranges, axes, single cases, tables again with `--report_only`); read their docstrings. Runs that
+exist are skipped, so an experiment can be stopped and started again.
+
+Results:
+- `fundamental_performance/<policy>/gait/`: `summary.md` and `summary.csv` (one row: the nominal model), `runs.csv`, `runs/` (git-ignored).
+- `fundamental_performance/<policy>/scenes/`: per scene (`sequence`, `combined`) a video (git-ignored), `<scene>_torque.png` (peak per joint and share of
+  physics steps over the clamp), `<scene>_tracking.png`, and `summary.txt`, `summary.csv`.
+- `leg_com_sensitivity/<policy>/` and `leg_com_sensitivity_bias/<policy>/`: `summary.md` (mean ± std per size, then the change against the
+  nominal run of the same seed), `summary.csv`, `summary_paired.csv`, `runs.csv`, `sensitivity.png` / `sensitivity_bias.png`; `runs/` and `compare_*/` are git-ignored.
+
+- `policy_comparison/<policy>_vs_<compare_policy>/`: `sequence.mp4`, `combined.mp4` (git-ignored; `--policy` left, `--compare_policy` right, the current command and
+  the share of physics steps above the torque limit so far in each panel), `summary.md`, `summary.csv`. The policy to compare with is always named; it is not guessed
+  from the training run. The gait numbers over several seeds stay in `fundamental_performance/<policy>/gait/summary.md`; this table is one seed.
+
+x is forward, y is left, z is up (the standing pose's world frame; an offset turns with its link). All runs use the same 15 s sequence: stand,
+forward 0.3 m/s, turn right -0.8 rad/s, forward, turn left +0.8, forward, stand.
+
+### Evaluating a newly trained walking policy
+
+`TEMPLATE` is a real-robot policy of the same robot model, for example `real_clamp12_com`.
+
+```bash
+# 1. policies/NEW/ from the run (policy.onnx, policy.yaml, params/); it prints the values in which policy.yaml differs from the run's env.yaml
+uv run --project sim/locomotion sim/locomotion/scripts/rsl_rl/export_onnx.py --checkpoint logs/rsl_rl/<experiment>/<run> --name NEW --template TEMPLATE
+uv run --project sim/locomotion sim/locomotion/scripts/rsl_rl/params_check.py --policy NEW        # the same check later, for any policy
+
+# 2. The fundamental performance (the gait numbers and the scenes), and the same for the policy it comes from
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --policy NEW
+
+# 3. How much a moved leg CoM matters (1 to 1.5 hours per policy at --jobs 2)
+uv run --project sim/locomotion python sim/locomotion/scripts/sim2sim/evaluate_policy.py --policy NEW --experiment leg_com_sensitivity_bias --video
+```
+
+Compare `fundamental_performance/NEW/gait/summary.md` with the same file of the policy it comes from, and the torque plots of the scenes.
+In the leg CoM tables, compare the row "0" (the nominal model) first; the lines of one axis show how the numbers change when the CoM moves.
+In the table of the change against the nominal run, a `*` marks a mean more than 2 standard errors from 0; the comparison is paired, so a small
+change is marked too: judge the size of the change, not the mark. A fall rate of 17 % is one fall in 6 runs.
+
 ## Detector interface and the baseline detector
 
 Every detector module defines `detect(rgb, t) -> list[FireDetection]` (`aim/detection.py`).

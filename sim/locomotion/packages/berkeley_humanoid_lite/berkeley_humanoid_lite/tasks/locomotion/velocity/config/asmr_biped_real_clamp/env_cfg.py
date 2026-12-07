@@ -12,6 +12,7 @@ ankle (MuJoCo: 1.0; a 6 cm forward CoM gives 2.6-3.1), so the torso CoM may be a
 """
 
 from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
 
 import berkeley_humanoid_lite.tasks.locomotion.velocity.mdp as mdp
@@ -70,3 +71,32 @@ class AsmrBipedRealClamp9EnvCfg(AsmrBipedRealClampEnvCfg):
 @configclass
 class AsmrBipedRealClamp12EnvCfg(AsmrBipedRealClampEnvCfg):
     torque_clamp: float = 12.0
+
+
+# Gait shaping (user request 2026-12-02): MuJoCo showed a step rate of 4.1 /s, a single-support phase of 0.09 s and a swing
+# peak of 14-17 mm for real_clamp12 and real_clamp12_com, and the real robot lifted its feet 30-40 % less than MuJoCo.
+# 3 steps/s at 0.3 m/s asks for about 0.2 s of single support and a 10 cm step.
+GAIT_AIR_TIME_THRESHOLD = 0.25  # s, the single-support time is rewarded up to this (was 0.4)
+GAIT_AIR_TIME_WEIGHT = 4.0  # was 1.0: about 0.02 a step at 0.09 s and 4 steps/s, 0.06 at 0.2 s and 3 steps/s, times the weight
+SWING_HEIGHT_TARGET = 0.03  # m, the lift of a swing that is paid in full (MuJoCo: 0.014-0.017)
+SWING_HEIGHT_WEIGHT = 5.0  # a touchdown at the target height pays 1: 0.3 a step at 3 steps/s and a full swing
+
+
+@configclass
+class AsmrBipedRealClamp12GaitEnvCfg(AsmrBipedRealClamp12EnvCfg):
+    """RealClamp12 with a lower step rate (longer single support) and a higher swing; fine-tune real_clamp12_com."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.feet_air_time.params["threshold"] = GAIT_AIR_TIME_THRESHOLD
+        self.rewards.feet_air_time.weight = GAIT_AIR_TIME_WEIGHT
+        self.rewards.feet_swing_height = RewTerm(
+            func=mdp.feet_swing_height,
+            weight=SWING_HEIGHT_WEIGHT,
+            params={
+                "command_name": "base_velocity",
+                "target_height": SWING_HEIGHT_TARGET,
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*_ankle_roll"),
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*_ankle_roll"),
+            },
+        )

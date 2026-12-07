@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch
 from typing import TYPE_CHECKING
 
-from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import ManagerTermBase, RewardTermCfg, SceneEntityCfg
 from isaaclab.sensors import ContactSensor
 from isaaclab.utils.math import quat_rotate_inverse, yaw_quat
 
@@ -93,3 +93,42 @@ def track_ang_vel_z_world_exp(
     asset = env.scene[asset_cfg.name]
     ang_vel_error = torch.square(env.command_manager.get_command(command_name)[:, 2] - asset.data.root_ang_vel_w[:, 2])
     return torch.exp(-ang_vel_error / std**2)
+
+
+class feet_swing_height(ManagerTermBase):
+    """Reward the peak height of every swing, paid when the foot touches down again (sparse, like the air time term).
+
+    The height is that of the foot (ankle roll) body above its own height at touchdown, so it is the lift of the
+    swing and does not depend on the floor level. Each touchdown pays ``min(peak, target_height) / target_height``
+    (0..1) per foot, so a swing that reaches the target height pays fully and a higher one pays no more. Zero when the
+    commanded speed is below 0.1 m/s, as in :func:`feet_air_time_positive_biped`.
+    """
+
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRLEnv):
+        super().__init__(cfg, env)
+        sensor_cfg: SceneEntityCfg = cfg.params["sensor_cfg"]
+        if isinstance(sensor_cfg.body_ids, slice):
+            sensor_cfg.resolve(env.scene)
+        self.peak = torch.zeros(env.num_envs, len(sensor_cfg.body_ids), device=env.device)
+
+    def reset(self, env_ids=None):
+        self.peak[slice(None) if env_ids is None else env_ids] = 0.0
+
+    def __call__(
+        self,
+        env: ManagerBasedRLEnv,
+        command_name: str,
+        target_height: float,
+        sensor_cfg: SceneEntityCfg,
+        asset_cfg: SceneEntityCfg,
+    ) -> torch.Tensor:
+        contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
+        height = env.scene[asset_cfg.name].data.body_pos_w[:, asset_cfg.body_ids, 2]
+        in_contact = contact_sensor.data.current_contact_time[:, sensor_cfg.body_ids] > 0.0
+        first_contact = contact_sensor.compute_first_contact(env.step_dt)[:, sensor_cfg.body_ids]
+        lift = torch.clamp(self.peak - height, min=0.0, max=target_height)
+        reward = torch.sum(first_contact * lift / target_height, dim=1)
+        # the peak restarts from the foot height while it stands and grows while it swings
+        self.peak = torch.where(in_contact, height, torch.maximum(self.peak, height))
+        reward *= torch.norm(env.command_manager.get_command(command_name)[:, :2], dim=1) > 0.1
+        return reward

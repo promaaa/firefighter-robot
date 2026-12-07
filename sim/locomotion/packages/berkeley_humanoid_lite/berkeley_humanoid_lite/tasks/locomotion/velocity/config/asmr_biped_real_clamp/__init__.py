@@ -16,3 +16,13 @@ for limit in (6, 9, 12):
             "rsl_rl_cfg_entry_point": getattr(agents.rsl_rl_ppo_cfg, f"AsmrBipedRealClamp{limit}PPORunnerCfg"),
         },
     )
+
+gym.register(
+    id="Velocity-ASMR-Biped-RealClamp12-Gait-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": env_cfg.AsmrBipedRealClamp12GaitEnvCfg,
+        "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.AsmrBipedRealClamp12GaitPPORunnerCfg,
+    },
+)

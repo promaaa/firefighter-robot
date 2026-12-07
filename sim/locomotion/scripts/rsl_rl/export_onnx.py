@@ -5,11 +5,21 @@ with activation "elu"), exported with the input name "obs" and a batch size of 1
 deployment config is written next to it by copying a template config (same robot and task) and pointing it
 at the new ONNX file. The result goes to policies/<name>/ (policy.onnx, policy.yaml and a copy of the checkpoint),
 so every script and the robot select it by NAME afterwards (--policy NAME).
+If the checkpoint sits in a run folder with params/ (env.yaml, agent.yaml: the rewards, randomization and PPO settings of the
+training), params/ is copied too.
+policy.yaml is a copy of the --template config, so it can describe another robot model than the one the policy was trained on:
+the values that env.yaml of the run fixes (gains, effort limits, torque clamp, real-robot effects, friction, link masses) are compared
+with the template's and every difference is printed; --from_params writes the env.yaml values into policy.yaml instead (see
+params_check.py, which checks any policy of policies/ by itself).
 
 Usage (from the repository root):
     uv run --project sim/locomotion sim/locomotion/scripts/rsl_rl/export_onnx.py \
         --checkpoint logs/rsl_rl/asmr_biped/<run>/model_5999.pt --name my_policy
     (or --checkpoint model_5999.pt [--load_run <run>], a run folder, or no --checkpoint: the last model of the newest run) [--template baseline] [--payload f3]
+
+For a real walking policy (task Velocity-ASMR-Biped-Real*) pass --template real_walk: the config keeps the template's
+sim_real_robot, sim_body_masses and sim_body_coms (the measured link masses and torso CoM, which
+tests/test_real_model.py keeps equal to source/robot_models/robots/asmr2026_real.py).
 
 --payload NAME says which payload the policy was trained with (none, box_1kg or f3, as train.py --payload). It is
 written to info.json and to the sim_payload of policy.yaml, so MuJoCo scripts weld the same parts. Without it,
@@ -26,6 +36,8 @@ import torch
 from omegaconf import OmegaConf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))  # repository root: policies/policy_select.py
+import params_check
+
 from policies import policy_select  # noqa: E402
 from source.robot_models.robots import asmr2026_payload  # noqa: E402
 
@@ -37,6 +49,10 @@ parser.add_argument("--load_run", type=str, default=None,
                     help="Run folder name in logs/rsl_rl/asmr_biped/ for a file name or no --checkpoint (default: the newest run).")
 parser.add_argument("--name", type=str, required=True, help="Name of the new policy: written to policies/<name>/.")
 parser.add_argument("--force", action="store_true", help="Overwrite an existing policies/<name>/policy.onnx.")
+parser.add_argument("--from_params", action="store_true",
+                    help="Write the values that env.yaml of the training run fixes (gains, effort limits, torque clamp, real-robot "
+                         "effects, friction, link masses) into policy.yaml instead of keeping the template's. "
+                         "Without it they are only compared and the differences printed.")
 parser.add_argument("--template", type=str, default=policy_select.DEFAULT,
                     help="Name of the policy whose policy.yaml is copied (same robot and task). Default baseline.")
 parser.add_argument("--action_limit", type=float, default=None,
@@ -114,9 +130,24 @@ if args.payload is not None:
     config.pop("sim_payload", None)
     if (payload := asmr2026_payload.sim_payload(args.payload)) is not None:
         config.sim_payload = payload
+if (env_yaml := checkpoint_path.resolve().parent / "params" / "env.yaml").is_file():
+    env = params_check.load_env(env_yaml)
+    differences = params_check.compare(OmegaConf.to_container(config), env)
+    if differences:
+        print(f"[WARN] policy.yaml (template {args.template}) differs from env.yaml of the training run in {len(differences)} values:")
+        print("\n".join(f"  {d}" for d in differences))
+        if args.from_params:
+            config = OmegaConf.merge(config, OmegaConf.create(params_check.derive(env, list(config.joints))))
+            print("[INFO] --from_params: these values now come from env.yaml")
+        else:
+            print("[WARN] kept the template's values; pass --from_params to take them from env.yaml, or pick another --template")
+    elif differences is not None:
+        print("[INFO] policy.yaml matches env.yaml of the training run")
 config_path = out_dir / "policy.yaml"
 OmegaConf.save(config, config_path)
 shutil.copy2(checkpoint_path, out_dir / checkpoint_path.name)
+if (run_params := checkpoint_path.resolve().parent / "params").is_dir():  # env.yaml and agent.yaml of the training run
+    shutil.copytree(run_params, out_dir / "params", dirs_exist_ok=True)
 info = {"trained_on": "asmr2026", "observation_size": 45}
 if args.payload is not None:
     info["payload"] = args.payload

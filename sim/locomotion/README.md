@@ -85,7 +85,7 @@ mark the place of a name. Add `--headless` to `play.py` when the PC has no usabl
 
 
 
-**Policies are chosen by name.** Every evaluation, play and recording script takes `--policy NAME` (a folder in `policies/`, default `baseline`); the `s2r/` scripts use `policies/<name>/model_*.pt`. `export_onnx.py --checkpoint <model.pt> --name NAME` creates `policies/NAME/` from a training run. Copy `params/` of the run into it too.
+**Policies are chosen by name.** Every evaluation, play and recording script takes `--policy NAME` (a folder in `policies/`, default `baseline`); the `s2r/` scripts use `policies/<name>/model_*.pt`. `export_onnx.py --checkpoint <model.pt> --name NAME` creates `policies/NAME/` from a training run. It copies `params/` (`env.yaml`, `agent.yaml`) of the run too when the checkpoint is in a run folder. `policy.yaml` is a copy of the `--template` one: the export prints the values in which it differs from the run's `env.yaml` (`--from_params` takes them from `env.yaml`), and `scripts/rsl_rl/params_check.py --all` checks every policy.
 
 **To put a new network on the robot:** make `policies/<name>/` (`export_onnx.py` or copy `model_*.pt`, `policy.onnx`, `policy.yaml` and `params/`), then follow [Put a policy on the robot](../../README.md#put-a-new-policy-on-the-robot).
 
@@ -102,6 +102,7 @@ mark the place of a name. Add `--headless` to `play.py` when the PC has no usabl
 | `…-FW6-v0`, `…-FW6-{MeasT6, MeasT68, MeasT68DR100}-v0` | Course driver firmware gains with a 6 N m limit; the Meas tasks add the measured friction model (MeasT68DR100 is the base of the real tasks) |
 | `…-Real-v0` | Real walking test model (`source/robot_models/robots/asmr2026_real.py`), 50 Hz, 6 N m torque limit. Policy `real_walk` |
 | `…-RealClamp{6, 9, 12}-v0` | `Real-v0` with the Radxa target clamp at 6, 9 or 12 N m and a forward torso CoM range. **Walked on the real robot** (policies `real_clamp6`, `real_clamp9`, `real_clamp12`) |
+| `…-RealClamp12-Gait-v0` | `RealClamp12` with a longer single-support time (air time term up to 0.25 s, weight 4) and a swing height reward (target 3 cm). Fine-tune `real_clamp12_com`; **not trained yet** |
 
 The old names `Velocity-Berkeley-Humanoid-Lite-Biped-*` are no longer registered. Their code (`config/biped*`) stays as the base configuration that the `config/asmr_biped*` tasks extend. The BHL original robot task was removed ([UPSTREAM.md](UPSTREAM.md)). The trained networks of every task are described in [policies/README.md](../../policies/README.md).
 

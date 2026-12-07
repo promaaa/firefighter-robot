@@ -56,6 +56,8 @@ def load_mujoco_model(cfg: Cfg) -> mujoco.MjModel:
     payload event of the training task: one solid box (mass in kg, box center in the base frame, edge lengths in m),
     or `parts`, a list of such boxes (the F3 parts), each a separate rigid body. An optional sim_body_masses entry
     (body name: kg) sets body masses, scaling each body's inertia with its mass (the real walking test policies).
+    An optional sim_body_coms entry (body name: [x, y, z] m in the body frame) moves the center of mass of a body (the
+    measured torso CoM of the real robot); the inertia about the CoM stays as it is.
     """
     mjcf_path = cfg.get("mjcf_path", None)
     if mjcf_path is None:
@@ -85,10 +87,18 @@ def load_mujoco_model(cfg: Cfg) -> mujoco.MjModel:
             )
 
     model = spec.compile()
-    for name, mass in (cfg.get("sim_body_masses", None) or {}).items():
+    masses = cfg.get("sim_body_masses", None) or {}
+    coms = cfg.get("sim_body_coms", None) or {}
+    for name, mass in masses.items():
         body = model.body(name)
         model.body_inertia[body.id] *= mass / model.body_mass[body.id]
         model.body_mass[body.id] = mass
+    for name, com in coms.items():
+        model.body_ipos[model.body(name).id] = np.array(com, dtype=np.float64)
+    if masses or coms:
+        # the subtree masses and the inverse weights are computed at compile time from the masses and CoMs of the
+        # MJCF; without this they stay the MJCF's (the total mass of the robot read 12.2 kg instead of 13.0 kg)
+        mujoco.mj_setConst(model, mujoco.MjData(model))
     return model
 
 

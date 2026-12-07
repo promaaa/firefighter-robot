@@ -1,0 +1,10 @@
+axis,range_cm,runs,metric,mean,std
+base,0.0,6,fall_pct,0,0
+base,0.0,6,vx,0.28218,0.019133
+base,0.0,6,wz_ratio,0.95859,0.013529
+base,0.0,6,drift,6.9104,4.1303
+base,0.0,6,single_support,0.10737,0.019614
+base,0.0,6,step_rate,7.716,0.98379
+base,0.0,6,swing_peak,11.973,1.4122
+base,0.0,6,w_med,0.46149,0.055709
+base,0.0,6,over,6.8211,0.78827
