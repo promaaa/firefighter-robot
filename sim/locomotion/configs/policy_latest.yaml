@@ -1,4 +1,4 @@
-policy_checkpoint_path: C:\Users\wrl\firefighter-robot\logs\rsl_rl\asmr_biped\2026-11-17_19-43-56\exported/policy.onnx
+policy_checkpoint_path: logs\rsl_rl\asmr_biped\2026-11-17_19-43-56\exported/policy.onnx
 ip_robot_addr: 127.0.0.1
 ip_policy_obs_port: 10000
 ip_host_addr: 127.0.0.1
@@ -100,7 +100,7 @@ action_indices:
 - 11
 action_limit_lower: -10000
 action_limit_upper: 10000
-mjcf_path: C:\Users\wrl\firefighter-robot\source\robot_models\data\robots\asmr2026\asmr2026_humanoid_v1\mjcf\scene.xml
+mjcf_path: source\robot_models\data\robots\asmr2026\asmr2026_humanoid_v1\mjcf\scene.xml
 sim_payload:
   parts:
   - name: payload_shelf_acrylic
