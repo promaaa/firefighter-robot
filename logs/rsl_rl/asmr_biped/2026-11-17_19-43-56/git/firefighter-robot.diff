@@ -1,0 +1,1905 @@
+--- git status ---
+On branch merge_locomotion_training_code
+Your branch is up to date with 'origin/merge_locomotion_training_code'.
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   cad/final/README.md
+	modified:   docs/hardware/brake_chopper.png
+	modified:   docs/hardware/power_calc.json
+	modified:   docs/hardware/power_calc.md
+	deleted:    sim/payload/models/bhl_F2.xml
+	deleted:    sim/payload/models/bhl_F2_empty.xml
+	deleted:    sim/payload/models/bhl_F2_half.xml
+	deleted:    sim/payload/models/bhl_biped.xml
+	modified:   sim/sim2sim/gap_study.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	sim/payload/results/final_f3_push_poster.jpg
+	sim/payload/results/final_f3_walk_poster.jpg
+	sim/sim2sim/results/hw_risks.json
+	sim/sim2sim/results/hw_risks.md
+	sim/sim2sim/results/hw_risks.png
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/cad/final/README.md b/cad/final/README.md
+index b5defb6..205c323 100644
+--- a/cad/final/README.md
++++ b/cad/final/README.md
+@@ -145,9 +145,10 @@ Figure 2. Side view, front view and the middle level from the top. The boxes are
+ | Wiring and clips | lumped at the torso centre (guess) | 0.32 kg |
+ 
+ The parts add 4.14 kg, with their centre of mass at x −26.8, y 1.0, z 666 mm.
+-We take the BHL battery (603 g) and the BHL computer (280 g) out of the BHL torso mass.
+-The robot weighs 14.60 kg. The bare biped weighs 11.34 kg. F2 weighed 15.99 kg with full tanks.
+-In the standing pose, the centre of mass of the whole robot is 0.43 m above the floor (F2 with full tanks: 0.45 m). We computed this with the model builder of `sim/payload/models.py`.
++On the ASMR robot (`source/robot_models`, MJCF) the bare robot weighs 12.21 kg and the robot with these parts weighs 16.35 kg.
++In the standing pose, the centre of mass of the whole robot is 0.43 m above the floor without the parts and 0.49 m with them
++(x −43 mm, y 0 mm). We computed this with `sim/payload/stability.py` (`static_rows()`, payload `f3` of `source/robot_models/robots/asmr2026_payload.py`).
++Older numbers on the BHL model (kept for the history, `archive/payload_bhl/models.py`): we took the BHL battery (603 g) and the BHL computer (280 g) out of the BHL torso mass, the robot weighed 14.60 kg (bare biped 11.34 kg), its centre of mass was 0.43 m high; F2 with full tanks: 15.99 kg and 0.45 m.
+ 
+ The e-stop is back at the lab's place on the left side face: centre x −13, z 670. F2 moved it 50 mm up, because the left tank covered this place.
+ The nozzle tip is at z 892.5 mm with the tilt at 0.
+diff --git a/docs/hardware/brake_chopper.png b/docs/hardware/brake_chopper.png
+index 0642936..4f3e139 100644
+Binary files a/docs/hardware/brake_chopper.png and b/docs/hardware/brake_chopper.png differ
+diff --git a/docs/hardware/power_calc.json b/docs/hardware/power_calc.json
+index 92e20b7..97e00df 100644
+--- a/docs/hardware/power_calc.json
++++ b/docs/hardware/power_calc.json
+@@ -1,151 +1,151 @@
+-{
+- "motor": {
+-  "runs": 40,
+-  "falls": 1,
+-  "p_batt_walk": 34.23911576222065,
+-  "p_batt_walk_max": 41.42662318593642,
+-  "p_batt_stand": 21.149058632342772,
+-  "p_peak": 190.8110959897593,
+-  "p_peak20": 147.7545366513529,
+-  "p_regen": 54.01234551530809,
+-  "e_regen_mean_w": 1.3536694850813273,
+-  "p_drive_peak": 106.67708088401946,
+-  "p_drive_regen": 79.17739451848041,
+-  "chopper": {
+-   "none": {
+-    "v_peak": 36.47628598892128,
+-    "p_peak": 0.0,
+-    "e_event": 0.0,
+-    "p_mean": 0.0,
+-    "events_s": 0.0
+-   },
+-   "1 x 2.2 ohm": {
+-    "v_peak": 25.563129791420184,
+-    "p_peak": 46.879150415216074,
+-    "e_event": 2.040399012038006,
+-    "p_mean": 1.149466352053783,
+-    "events_s": 4.05273822995342
+-   },
+-   "2 x 2.2 ohm": {
+-    "v_peak": 25.531858131964928,
+-    "p_peak": 47.198965030663544,
+-    "e_event": 2.0406405082581163,
+-    "p_mean": 1.1518197121452027,
+-    "events_s": 4.05273822995342
+-   },
+-   "1 x 4.7 ohm": {
+-    "v_peak": 25.627975522110052,
+-    "p_peak": 44.70927853637284,
+-    "e_event": 2.0395116662605424,
+-    "p_mean": 1.144287727117577,
+-    "events_s": 4.05273822995342
+-   },
+-   "2 x 4.7 ohm": {
+-    "v_peak": 25.567296399203812,
+-    "p_peak": 46.79867811405015,
+-    "e_event": 2.040355533254465,
+-    "p_mean": 1.149155575163152,
+-    "events_s": 4.05273822995342
+-   },
+-   "12 x own resistor, no ramp": {
+-    "v_peak": 25.2,
+-    "p_peak": 79.17739451848041,
+-    "e_event": NaN,
+-    "p_mean": 11.347634705658768,
+-    "events_s": 0.0
+-   }
+-  }
+- },
+- "budget": {
+-  "loads": [
+-   [
+-    "5V",
+-    "ROCK 3C at full CPU load",
+-    1.2,
+-    2.0,
+-    "estimate 5-6 W (parts.md). Radxa asks for a 5 V 3 A supply"
+-   ],
+-   [
+-    "5V",
+-    "2 x CANable V2.0 Pro (isolated)",
+-    0.2,
+-    0.25,
+-    "ASSUMED 100 mA each (isolated DC-DC + STM32G431)"
+-   ],
+-   [
+-    "5V",
+-    "Camera B0201",
+-    0.2,
+-    0.3,
+-    "listing: 300 mA max"
+-   ],
+-   [
+-    "5V",
+-    "IMU IM10A on UART",
+-    0.012,
+-    0.02,
+-    "listing: 12 mA"
+-   ],
+-   [
+-    "5V",
+-    "Bus servo adapter, USB side",
+-    0.02,
+-    0.05,
+-    "ASSUMED"
+-   ],
+-   [
+-    "12V",
+-    "Pan-tilt: 2 x ST3215",
+-    0.3,
+-    5.4,
+-    "Waveshare: stall 2.7 A each at 12 V. Typical ASSUMED"
+-   ],
+-   [
+-    "12V",
+-    "Push-lock switch lamps, meters",
+-    0.05,
+-    0.05,
+-    "ASSUMED 15-20 mA each"
+-   ]
+-  ],
+-  "i5": [
+-   1.632,
+-   2.62
+-  ],
+-  "i12": [
+-   0.35,
+-   5.45
+-  ],
+-  "p3s": [
+-   20.311666666666667,
+-   82.41055555555556
+-  ],
+-  "i3s_nom": 1.82987987987988,
+-  "i3s_peak_low": 7.848624338624339,
+-  "hours_3s": 2.6231229999179453
+- },
+- "pump": {
+-  "pump": "KLP02",
+-  "nozzle_mm": 1.0,
+-  "volts": 22.2,
+-  "amps": 0.5,
+-  "tank_l": 2.0,
+-  "watts": 12.0,
+-  "q_lpm": 0.4050544828189903,
+-  "v": 9.606761098676836,
+-  "spray_min": 4.822708816027177,
+-  "usable_l": 1.9534598252624733,
+-  "range15": 5.1179420651757805,
+-  "range15_low": 2.650749741730012
+- },
+- "harness_errors": [],
+- "hours_6s_sim": 5.187049841864298,
+- "trolley": {
+-  "wh": 28.86,
+-  "p_spray": 14.333333333333332,
+-  "p_mean": 2.333333333333333,
+-  "hours_spray": 1.6107906976744188,
+-  "hours_mean": 9.894857142857145,
+-  "fills": 20.04007406362153
+- }
++{
++ "motor": {
++  "runs": 40,
++  "falls": 0,
++  "p_batt_walk": 48.29528405694457,
++  "p_batt_walk_max": 54.354480901636876,
++  "p_batt_stand": 28.605864437026646,
++  "p_peak": 410.86383634312466,
++  "p_peak20": 279.9337585187664,
++  "p_regen": 30.27721075829597,
++  "e_regen_mean_w": 1.2473490530843936,
++  "p_drive_peak": 162.6997688262137,
++  "p_drive_regen": 60.60980949773352,
++  "chopper": {
++   "none": {
++    "v_peak": 29.649091887266916,
++    "p_peak": 0.0,
++    "e_event": 0.0,
++    "p_mean": 0.0,
++    "events_s": 0.0
++   },
++   "1 x 2.2 ohm": {
++    "v_peak": 25.540830053846776,
++    "p_peak": 30.26685493128261,
++    "e_event": 0.6862974596673699,
++    "p_mean": 0.9506203593694165,
++    "events_s": 5.315929366562278
++   },
++   "2 x 2.2 ohm": {
++    "v_peak": 25.52045449497075,
++    "p_peak": 30.277003675458523,
++    "e_event": 0.6863958775396009,
++    "p_mean": 0.9550166926744953,
++    "events_s": 5.315929366562278
++   },
++   "1 x 4.7 ohm": {
++    "v_peak": 25.586744458512552,
++    "p_peak": 30.207442298110585,
++    "e_event": 0.6860124184499935,
++    "p_mean": 0.9409391838786809,
++    "events_s": 5.315929366562278
++   },
++   "2 x 4.7 ohm": {
++    "v_peak": 25.543600811631055,
++    "p_peak": 30.264322573508274,
++    "e_event": 0.6862832066378183,
++    "p_mean": 0.9500295999042865,
++    "events_s": 5.315929366562278
++   },
++   "12 x own resistor, no ramp": {
++    "v_peak": 25.2,
++    "p_peak": 60.60980949773352,
++    "e_event": NaN,
++    "p_mean": 9.554476464877977,
++    "events_s": 0.0
++   }
++  }
++ },
++ "budget": {
++  "loads": [
++   [
++    "5V",
++    "ROCK 3C at full CPU load",
++    1.2,
++    2.0,
++    "estimate 5-6 W (parts.md). Radxa asks for a 5 V 3 A supply"
++   ],
++   [
++    "5V",
++    "2 x CANable V2.0 Pro (isolated)",
++    0.2,
++    0.25,
++    "ASSUMED 100 mA each (isolated DC-DC + STM32G431)"
++   ],
++   [
++    "5V",
++    "Camera B0201",
++    0.2,
++    0.3,
++    "listing: 300 mA max"
++   ],
++   [
++    "5V",
++    "IMU IM10A on UART",
++    0.012,
++    0.02,
++    "listing: 12 mA"
++   ],
++   [
++    "5V",
++    "Bus servo adapter, USB side",
++    0.02,
++    0.05,
++    "ASSUMED"
++   ],
++   [
++    "12V",
++    "Pan-tilt: 2 x ST3215",
++    0.3,
++    5.4,
++    "Waveshare: stall 2.7 A each at 12 V. Typical ASSUMED"
++   ],
++   [
++    "12V",
++    "Push-lock switch lamps, meters",
++    0.05,
++    0.05,
++    "ASSUMED 15-20 mA each"
++   ]
++  ],
++  "i5": [
++   1.632,
++   2.62
++  ],
++  "i12": [
++   0.35,
++   5.45
++  ],
++  "p3s": [
++   20.311666666666667,
++   82.41055555555556
++  ],
++  "i3s_nom": 1.82987987987988,
++  "i3s_peak_low": 7.848624338624339,
++  "hours_3s": 2.6231229999179453
++ },
++ "pump": {
++  "pump": "KLP02",
++  "nozzle_mm": 1.0,
++  "volts": 22.2,
++  "amps": 0.5,
++  "tank_l": 2.0,
++  "watts": 12.0,
++  "q_lpm": 0.4050544828189903,
++  "v": 9.606761098676836,
++  "spray_min": 4.822708816027177,
++  "usable_l": 1.9534598252624733,
++  "range15": 5.1179420651757805,
++  "range15_low": 2.650749741730012
++ },
++ "harness_errors": [],
++ "hours_6s_sim": 3.6773776874485993,
++ "trolley": {
++  "wh": 28.86,
++  "p_spray": 14.333333333333332,
++  "p_mean": 2.333333333333333,
++  "hours_spray": 1.6107906976744188,
++  "hours_mean": 9.894857142857145,
++  "fills": 20.04007406362153
++ }
+ }
+\ No newline at end of file
+diff --git a/docs/hardware/power_calc.md b/docs/hardware/power_calc.md
+index a28b2dd..9a5acb1 100644
+--- a/docs/hardware/power_calc.md
++++ b/docs/hardware/power_calc.md
+@@ -1,49 +1,49 @@
+-# Power numbers (generated by docs/hardware/power_calc.py)
+-
+-Status: tested in simulation. 40 walking runs of 20 s on F2 (bhl_F2), case 7, 1 falls. F3 has no water system on the robot and is 1.4 kg lighter, so these walking powers are an upper estimate for F3.
+-
+-## Motor bus (24 V, two 6S packs through the diode)
+-
+-- Battery power, walking, mean of the runs: 34 W (highest run 41 W). Standing: 21 W. Both include 18 W drive standby (ASSUMED).
+-- Peak bus power: 191 W instant, 148 W over 20 ms. Peak into one drive: 107 W.
+-- Peak regen of the 12 drives together: 54 W. Peak regen of one drive: 79 W (3.3 A at 24 V). Mean regen power: at most 1.4 W in one run.
+-- The pump is on the water trolley (F3). The motor packs feed only the 12 drives.
+-- Battery time, two 6S at 80 % usable, simulated walking power: 5.2 h.
+-
+-| Brake option | Peak bus voltage (V) | Peak resistor power (W) | Largest energy per event (J) | Mean resistor power, worst run (W) | Events per second | Brake current limit per drive (A) |
+-|---|---|---|---|---|---|---|
+-| none | 36.48 | 0 | 0.00 | 0.00 | 0.0 | - |
+-| 1 x 2.2 ohm | 25.56 | 47 | 2.04 | 1.15 | 4.1 | 11.2 |
+-| 2 x 2.2 ohm | 25.53 | 47 | 2.04 | 1.15 | 4.1 | 11.2 |
+-| 1 x 4.7 ohm | 25.63 | 45 | 2.04 | 1.14 | 4.1 | 5.2 |
+-| 2 x 4.7 ohm | 25.57 | 47 | 2.04 | 1.15 | 4.1 | 5.2 |
+-| 12 x own resistor, no ramp | 25.20 | 79 | - | 11.35 | 0.0 | - |
+-
+-Ramp 25.5 V to 25.9 V, bus capacitance 6 mF, start at 25.2 V. The brake current counts in dc_max_positive_current (12 A).
+-
+-## 3S rail (computer, relay coils, pan-tilt)
+-
+-| Rail | Load | Typical (A) | Peak (A) | Source |
+-|---|---|---|---|---|
+-| 5V | ROCK 3C at full CPU load | 1.20 | 2.00 | estimate 5-6 W (parts.md). Radxa asks for a 5 V 3 A supply |
+-| 5V | 2 x CANable V2.0 Pro (isolated) | 0.20 | 0.25 | ASSUMED 100 mA each (isolated DC-DC + STM32G431) |
+-| 5V | Camera B0201 | 0.20 | 0.30 | listing: 300 mA max |
+-| 5V | IMU IM10A on UART | 0.01 | 0.02 | listing: 12 mA |
+-| 5V | Bus servo adapter, USB side | 0.02 | 0.05 | ASSUMED |
+-| 12V | Pan-tilt: 2 x ST3215 | 0.30 | 5.40 | Waveshare: stall 2.7 A each at 12 V. Typical ASSUMED |
+-| 12V | Push-lock switch lamps, meters | 0.05 | 0.05 | ASSUMED 15-20 mA each |
+-
+-- 5 V rail: 1.63 A typical, 2.62 A peak.
+-- 3S input: 20.3 W typical (1.83 A at 11.1 V), 82.4 W peak (7.8 A at 10.5 V).
+-- 3S battery time at the typical load: 2.6 h.
+-
+-## Water trolley (6S 1300 mAh pack BT4)
+-
+-- Pack 28.9 Wh, 80 % usable.
+-- Spraying: pump (KLP02) 12 W or less (0.5 A at 24 V, datasheet), DMC-101 efficiency 90 % (ASSUMED), plus 1 W standby (ASSUMED): 14.3 W.
+-- Continuous spray: 1.6 h, which is 20 fills of the 2 L bag (4.8 min each).
+-- Mission with 10 % spray time (ASSUMED): 2.3 W on average, 9.9 h.
+-
+-## Harness check
+-
+-All rows pass.
++# Power numbers (generated by docs/hardware/power_calc.py)
++
++Status: tested in simulation. 40 walking runs of 20 s on the ASMR robot with the F3 parts, case 7, 0 falls. F3 has no water system on the robot and is 1.4 kg lighter, so these walking powers are an upper estimate for F3.
++
++## Motor bus (24 V, two 6S packs through the diode)
++
++- Battery power, walking, mean of the runs: 48 W (highest run 54 W). Standing: 29 W. Both include 18 W drive standby (ASSUMED).
++- Peak bus power: 411 W instant, 280 W over 20 ms. Peak into one drive: 163 W.
++- Peak regen of the 12 drives together: 30 W. Peak regen of one drive: 61 W (2.5 A at 24 V). Mean regen power: at most 1.2 W in one run.
++- The pump is on the water trolley (F3). The motor packs feed only the 12 drives.
++- Battery time, two 6S at 80 % usable, simulated walking power: 3.7 h.
++
++| Brake option | Peak bus voltage (V) | Peak resistor power (W) | Largest energy per event (J) | Mean resistor power, worst run (W) | Events per second | Brake current limit per drive (A) |
++|---|---|---|---|---|---|---|
++| none | 29.65 | 0 | 0.00 | 0.00 | 0.0 | - |
++| 1 x 2.2 ohm | 25.54 | 30 | 0.69 | 0.95 | 5.3 | 11.2 |
++| 2 x 2.2 ohm | 25.52 | 30 | 0.69 | 0.96 | 5.3 | 11.2 |
++| 1 x 4.7 ohm | 25.59 | 30 | 0.69 | 0.94 | 5.3 | 5.2 |
++| 2 x 4.7 ohm | 25.54 | 30 | 0.69 | 0.95 | 5.3 | 5.2 |
++| 12 x own resistor, no ramp | 25.20 | 61 | - | 9.55 | 0.0 | - |
++
++Ramp 25.5 V to 25.9 V, bus capacitance 6 mF, start at 25.2 V. The brake current counts in dc_max_positive_current (12 A).
++
++## 3S rail (computer, relay coils, pan-tilt)
++
++| Rail | Load | Typical (A) | Peak (A) | Source |
++|---|---|---|---|---|
++| 5V | ROCK 3C at full CPU load | 1.20 | 2.00 | estimate 5-6 W (parts.md). Radxa asks for a 5 V 3 A supply |
++| 5V | 2 x CANable V2.0 Pro (isolated) | 0.20 | 0.25 | ASSUMED 100 mA each (isolated DC-DC + STM32G431) |
++| 5V | Camera B0201 | 0.20 | 0.30 | listing: 300 mA max |
++| 5V | IMU IM10A on UART | 0.01 | 0.02 | listing: 12 mA |
++| 5V | Bus servo adapter, USB side | 0.02 | 0.05 | ASSUMED |
++| 12V | Pan-tilt: 2 x ST3215 | 0.30 | 5.40 | Waveshare: stall 2.7 A each at 12 V. Typical ASSUMED |
++| 12V | Push-lock switch lamps, meters | 0.05 | 0.05 | ASSUMED 15-20 mA each |
++
++- 5 V rail: 1.63 A typical, 2.62 A peak.
++- 3S input: 20.3 W typical (1.83 A at 11.1 V), 82.4 W peak (7.8 A at 10.5 V).
++- 3S battery time at the typical load: 2.6 h.
++
++## Water trolley (6S 1300 mAh pack BT4)
++
++- Pack 28.9 Wh, 80 % usable.
++- Spraying: pump (KLP02) 12 W or less (0.5 A at 24 V, datasheet), DMC-101 efficiency 90 % (ASSUMED), plus 1 W standby (ASSUMED): 14.3 W.
++- Continuous spray: 1.6 h, which is 20 fills of the 2 L bag (4.8 min each).
++- Mission with 10 % spray time (ASSUMED): 2.3 W on average, 9.9 h.
++
++## Harness check
++
++All rows pass.
+diff --git a/sim/payload/models/bhl_F2.xml b/sim/payload/models/bhl_F2.xml
+deleted file mode 100644
+index 7309b5f..0000000
+--- a/sim/payload/models/bhl_F2.xml
++++ /dev/null
+@@ -1,406 +0,0 @@
+-<mujoco model="bhl_F2">
+-  <compiler angle="radian" meshdir="../../../third_party/berkeley-humanoid-lite-assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/meshes"/>
+-
+-  <size nkey="1"/>
+-
+-  <default>
+-    <default class="berkeley-humanoid-lite">
+-      <joint armature="0.005" frictionloss="0.1"/>
+-      <general biastype="affine" gainprm="50" biasprm="0 -50 1"/>
+-      <default class="visual">
+-        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+-      </default>
+-      <default class="collision">
+-        <geom group="3"/>
+-      </default>
+-    </default>
+-  </default>
+-
+-  <asset>
+-    <material name="base_visual_material" rgba="0.67254 0.67254 0.67254 1"/>
+-    <material name="imu_2_visual_material" rgba="0.8 0.8 0.8 1"/>
+-    <material name="leg_left_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_left_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_left_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_left_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_left_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_left_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <material name="leg_right_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_right_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_right_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_right_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_right_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_right_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <mesh name="base_visual" file="base_visual.stl"/>
+-    <mesh name="leg_left_knee_pitch_visual" file="leg_left_knee_pitch_visual.stl"/>
+-    <mesh name="leg_right_hip_pitch_visual" file="leg_right_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_yaw_visual" file="leg_left_hip_yaw_visual.stl"/>
+-    <mesh name="leg_right_hip_yaw_visual" file="leg_right_hip_yaw_visual.stl"/>
+-    <mesh name="leg_left_hip_pitch_visual" file="leg_left_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_roll_visual" file="leg_left_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_hip_roll_visual" file="leg_right_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_knee_pitch_visual" file="leg_right_knee_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_roll_visual" file="leg_left_ankle_roll_visual.stl"/>
+-    <mesh name="leg_right_ankle_roll_visual" file="leg_right_ankle_roll_visual.stl"/>
+-    <mesh name="imu_2_visual" file="imu_2_visual.stl"/>
+-    <mesh name="leg_right_ankle_pitch_visual" file="leg_right_ankle_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_pitch_visual" file="leg_left_ankle_pitch_visual.stl"/>
+-  </asset>
+-
+-  <worldbody>
+-    <geom name="floor" size="0 0 0.05" type="plane" rgba="0.3 0.35 0.4 1"/>
+-    <light pos="0 0 2.5" type="directional"/>
+-    <body name="base" childclass="berkeley-humanoid-lite">
+-      <inertial pos="-0.00674223 -0.00252806 0.628066" quat="0.99986 0.00566675 0.0155111 0.00255851" mass="2.27759" diaginertia="0.0358878 0.0269471 0.0174964"/>
+-      <joint name="base_freejoint" type="free" armature="0" frictionloss="0"/>
+-      <geom class="collision" size="0.075 0.07 0.115" pos="0 0 0.71" quat="0.707107 0 0 -0.707107" type="box"/>
+-      <geom class="visual" pos="-0.0030965 0.000264765 0.675059" quat="1 0 0 0" material="base_visual_material" mesh="base_visual"/>
+-      <body name="imu_2" pos="0.061722 0 0.68" quat="1 0 0 0">
+-        <inertial pos="0 0 0.0025" quat="0.5 0.5 -0.5 0.5" mass="0.00197704" diaginertia="1.43815e-07 1.11441e-07 4.06118e-08"/>
+-        <geom class="visual" pos="0 0 0.0025" quat="1 0 0 0" material="imu_2_visual_material" mesh="imu_2_visual"/>
+-        <site name="imu" pos="0 0 0.005" group="3"/>
+-      </body>
+-      <body name="leg_left_hip_roll" pos="-0.0290919 0.08 0.542631" quat="0.92388 0 0.382683 0">
+-        <inertial pos="-0.00410941 -0.000112596 -0.0464623" quat="0.998579 -0.0134956 0.0323242 0.0401687" mass="0.83786" diaginertia="0.00098151 0.00089565 0.000726479"/>
+-        <joint name="leg_left_hip_roll_joint" range="-0.174533 1.5708"/>
+-        <geom class="visual" pos="-0.00410941 -0.000112596 -0.0464623" quat="0.92388 0 -0.382683 0" material="leg_left_hip_roll_visual_material" mesh="leg_left_hip_roll_visual"/>
+-        <body name="leg_left_hip_yaw" pos="0.027 0 -0.052" quat="0.5 -0.5 0.5 -0.5">
+-          <inertial pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.999084 -0.0161651 -0.0382793 -0.010234" mass="0.837683" diaginertia="0.000980566 0.000898328 0.00072259"/>
+-          <joint name="leg_left_hip_yaw_joint" range="-0.981748 0.589049"/>
+-          <geom class="visual" pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_left_hip_yaw_visual_material" mesh="leg_left_hip_yaw_visual"/>
+-          <body name="leg_left_hip_pitch" pos="0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.0030405 0.120388 0.0210924" quat="0.761917 0.646837 0.0270387 0.0188057" mass="0.947974" diaginertia="0.00287266 0.00264321 0.000972851"/>
+-            <joint name="leg_left_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.0030405 0.120388 0.0210924" quat="0.707107 0.707107 0 0" material="leg_left_hip_pitch_visual_material" mesh="leg_left_hip_pitch_visual"/>
+-            <body name="leg_left_knee_pitch" pos="0 0.15 -0.018" quat="0 0 0 -1">
+-              <inertial pos="-4.14041e-05 -0.112249 0.0257397" quat="0.716105 0.697988 -0.00189175 0.00175183" mass="0.653864" diaginertia="0.00230127 0.00203823 0.000558782"/>
+-              <joint name="leg_left_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 -0.115 0.022" quat="0.5 -0.5 0.5 0.5" type="cylinder"/>
+-              <geom class="visual" pos="-4.14041e-05 -0.112249 0.0257397" quat="0 0 0.707107 0.707107" material="leg_left_knee_pitch_visual_material" mesh="leg_left_knee_pitch_visual"/>
+-              <body name="leg_left_ankle_pitch" pos="0 -0.16 -0.003" quat="0 0 0 -1">
+-                <inertial pos="0.0131065 0.0273743 0.0274153" quat="0.97446 -0.0895638 0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96933e-05"/>
+-                <joint name="leg_left_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 0.0274153" quat="0.707107 0.707107 0 0" material="leg_left_ankle_pitch_visual_material" mesh="leg_left_ankle_pitch_visual"/>
+-                <body name="leg_left_ankle_roll" pos="0.03 0.05 0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_left_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_left_ankle_roll_visual_material" mesh="leg_left_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="leg_right_hip_roll" pos="-0.0290919 -0.08 0.542631" quat="0 0.382683 0 0.92388">
+-        <inertial pos="0.00410941 -0.00018505 -0.0464478" quat="0.99915 -0.0125114 -0.0311449 -0.0239221" mass="0.83786" diaginertia="0.000980934 0.000896266 0.000726135"/>
+-        <joint name="leg_right_hip_roll_joint" range="-1.5708 0.174533"/>
+-        <geom class="visual" pos="0.00410941 -0.00018505 -0.0464478" quat="0 -0.382683 0 -0.92388" material="leg_right_hip_roll_visual_material" mesh="leg_right_hip_roll_visual"/>
+-        <body name="leg_right_hip_yaw" pos="-0.027 0 -0.052" quat="0.5 -0.5 -0.5 0.5">
+-          <inertial pos="0.00411632 -1.3851e-05 0.0463238" quat="0.999168 -0.0154252 0.0370844 -0.00703097" mass="0.837683" diaginertia="0.00098034 0.000898597 0.000722286"/>
+-          <joint name="leg_right_hip_yaw_joint" range="-0.589049 0.981748"/>
+-          <geom class="visual" pos="0.00411632 -1.3851e-05 0.0463238" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_right_hip_yaw_visual_material" mesh="leg_right_hip_yaw_visual"/>
+-          <body name="leg_right_hip_pitch" pos="-0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.00319928 0.120388 -0.0210924" quat="0.646378 0.762188 0.00805307 0.0346537" mass="0.947974" diaginertia="0.00287232 0.00264204 0.000972473"/>
+-            <joint name="leg_right_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 -0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.00319928 0.120388 -0.0210924" quat="0.707107 0.707107 0 0" material="leg_right_hip_pitch_visual_material" mesh="leg_right_hip_pitch_visual"/>
+-            <body name="leg_right_knee_pitch" pos="0 0.15 0.018">
+-              <inertial pos="-5.09429e-05 0.112249 -0.0257397" quat="0.716106 0.697988 0.00180037 -0.00128014" mass="0.653864" diaginertia="0.00230127 0.00203824 0.00055878"/>
+-              <joint name="leg_right_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 0.115 -0.022" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-              <geom class="visual" pos="-5.09429e-05 0.112249 -0.0257397" quat="0.707107 0.707107 0 0" material="leg_right_knee_pitch_visual_material" mesh="leg_right_knee_pitch_visual"/>
+-              <body name="leg_right_ankle_pitch" pos="0 0.16 0.003" quat="1 0 0 0">
+-                <inertial pos="0.0131065 0.0273743 -0.0274153" quat="0.97446 0.0895638 -0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96934e-05"/>
+-                <joint name="leg_right_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 -0.0274153" quat="0.707107 0.707107 0 0" material="leg_right_ankle_pitch_visual_material" mesh="leg_right_ankle_pitch_visual"/>
+-                <body name="leg_right_ankle_roll" pos="0.03 0.05 -0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_right_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_right_ankle_roll_visual_material" mesh="leg_right_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="payload_shelf_acrylic" pos="0 0 0.6825">
+-        <inertial pos="0 0 0" mass="0.091" diaginertia="9.02872e-05 0.000148823 0.000238731"/>
+-        <geom size="0.07 0.0545 0.0025" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_aep18024" pos="0.028 0 0.7245">
+-        <inertial pos="0 0 0" mass="0.4" diaginertia="0.000398042 0.000261367 0.000243342"/>
+-        <geom size="0.02 0.03775 0.0395" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_estop_contacts" pos="-0.013 0.0485 0.759">
+-        <inertial pos="0 0 0" mass="0.06" diaginertia="1.8545e-05 9e-06 1.8545e-05"/>
+-        <geom size="0.015 0.0265 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_boost_ham5925" pos="-0.0105 -0.0215 0.698">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="1.83788e-05 7.12875e-06 2.04375e-05"/>
+-        <geom size="0.0175 0.0325 0.013" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_wiring_small" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.3" diaginertia="0.00041 0.00041 0.00032"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_a" pos="-0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_b" pos="0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_3s" pos="-0.0965 0 0.653">
+-        <inertial pos="0 0 0" mass="0.362" diaginertia="0.000638327 9.09827e-05 0.000601644"/>
+-        <geom size="0.015 0.069 0.023" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_diode_mbrt400100" pos="-0.0862 0 0.6972">
+-        <inertial pos="0 0 0" mass="0.075" diaginertia="5.62836e-05 4.66862e-06 5.58011e-05"/>
+-        <geom size="0.00915 0.04635 0.01015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_rock3c" pos="-0.0938 -0.045 0.7804">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="4.03398e-05 3.03294e-05 1.35096e-05"/>
+-        <geom size="0.0108 0.028 0.04365" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_shunt_100a" pos="-0.0895 0.046 0.7675">
+-        <inertial pos="0 0 0" mass="0.08" diaginertia="8.41667e-05 7.76667e-05 1.48333e-05"/>
+-        <geom size="0.0125 0.02 0.0525" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_1" pos="-0.123 -0.043 0.643">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_2" pos="-0.123 -0.043 0.663">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_buck_5v" pos="-0.122 0.0007 0.6517">
+-        <inertial pos="0 0 0" mass="0.007" diaginertia="7.52687e-07 4.34677e-07 4.34677e-07"/>
+-        <geom size="0.005 0.0127 0.0127" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_mosfet_dfr0457" pos="-0.1245 0.04 0.653">
+-        <inertial pos="0 0 0" mass="0.01" diaginertia="2.46667e-06 1.04083e-06 1.80083e-06"/>
+-        <geom size="0.0075 0.022 0.016" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav6001" pos="-0.1235 -0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.90542e-06 4.18542e-06"/>
+-        <geom size="0.0105 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1808" pos="-0.123 -0.044 0.7385">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="3.46562e-06 1.48281e-06 3.19281e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1625a" pos="-0.123 0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.97708e-06 4.25708e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_24v" pos="-0.1115 0 0.742">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.66704e-06 5.55227e-06 5.55227e-06"/>
+-        <geom size="0.0225 0.01265 0.01265" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_12v" pos="-0.114 0 0.807">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="9.216e-07 2.4608e-06 2.4608e-06"/>
+-        <geom size="0.02 0.0096 0.0096" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_im10a" pos="0.059 0 0.7137">
+-        <inertial pos="0 0 0" mass="0.05" diaginertia="2.49604e-05 1.07798e-05 1.53214e-05"/>
+-        <geom size="0.00585 0.02975 0.02475" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_1" pos="0.084 -0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_2" pos="0.084 0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_k2" pos="-0.0945 0.0612 0.699">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="3.85063e-06 5.0225e-06 4.95313e-06"/>
+-        <geom size="0.0175 0.01375 0.014" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_dwp385" pos="-0.048 -0.0005 0.742">
+-        <inertial pos="0 0 0" mass="0.13" diaginertia="0.000131138 3.74833e-05 0.000118701"/>
+-        <geom size="0.017 0.0495 0.024" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_filter_inline" pos="-0.01 0.037 0.6985">
+-        <inertial pos="0 0 0" mass="0.006" diaginertia="6.505e-07 8.245e-07 8.5e-07"/>
+-        <geom size="0.016 0.013 0.0125" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_battery_holder" pos="0 0 0.6185">
+-        <inertial pos="0 0 0" mass="0.1147" diaginertia="6.40504e-05 0.000178253 0.000218886"/>
+-        <geom size="0.066 0.037 0.0175" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_left" pos="-0.0725 0.0649 0.7445">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="2.80657e-05 2.77808e-05 3.46567e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_right" pos="-0.0725 -0.0649 0.7436">
+-        <inertial pos="0 0 0" mass="0.0146" diaginertia="2.76865e-05 2.74054e-05 3.41883e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_basket" pos="-0.0998 -0.0003 0.6437">
+-        <inertial pos="0 0 0" mass="0.1181" diaginertia="0.000242351 6.62935e-05 0.000237785"/>
+-        <geom size="0.028 0.0725 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_cover" pos="-0.1189 0.0009 0.7353">
+-        <inertial pos="0 0 0" mass="0.151" diaginertia="0.000833712 0.000581341 0.000352258"/>
+-        <geom size="0.0315 0.0775 0.10275" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_mount" pos="0.0553 0 0.7048">
+-        <inertial pos="0 0 0" mass="0.0224" diaginertia="1.34741e-05 5.94767e-06 8.736e-06"/>
+-        <geom size="0.009 0.033 0.02675" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_plate_al2" pos="-0.076 -0.0001 0.726">
+-        <inertial pos="0 0 0" mass="0.157" diaginertia="0.000807294 0.000512971 0.000294427"/>
+-        <geom size="0.001 0.075 0.099" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_holder" pos="-0.048 -0.0202 0.703">
+-        <inertial pos="0 0 0" mass="0.0331" diaginertia="1.80309e-05 9.91524e-06 1.59149e-05"/>
+-        <geom size="0.0188 0.033 0.02335" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_left" pos="0.073 0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_right" pos="0.073 -0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_frame_clips" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.024" diaginertia="3.28e-05 3.28e-05 2.56e-05"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_deck_f1" pos="-0.0014 0.0014 0.833">
+-        <inertial pos="0 0 0" mass="0.0762" diaginertia="5.87502e-05 0.00015875 0.000217043"/>
+-        <geom size="0.079 0.048 0.003" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_base" pos="-0.0353 0 0.8374">
+-        <inertial pos="0 0 0" mass="0.0426" diaginertia="3.05619e-05 3.05619e-05 4.544e-05"/>
+-        <geom size="0.04 0.04 0.0235" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_yoke" pos="-0.038 -0.0001 0.8498">
+-        <inertial pos="0 0 0" mass="0.0341" diaginertia="1.8853e-05 1.8853e-05 3.28269e-05"/>
+-        <geom size="0.038 0.038 0.01465" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tilt_u" pos="-0.038 0 0.9087">
+-        <inertial pos="0 0 0" mass="0.0278" diaginertia="9.56144e-06 1.06103e-05 1.34812e-05"/>
+-        <geom size="0.028 0.0259 0.019" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_head_f1" pos="-0.0218 0 0.9452">
+-        <inertial pos="0 0 0" mass="0.054" diaginertia="4.39733e-05 5.49634e-05 3.72341e-05"/>
+-        <geom size="0.0366 0.027 0.0414" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_servo" pos="-0.0261 0 0.82">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="1.51221e-05 2.57498e-05 1.96774e-05"/>
+-        <geom size="0.0226 0.01235 0.0189" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_tilt_servo" pos="-0.038 0 0.8811">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="2.57498e-05 1.96774e-05 1.51221e-05"/>
+-        <geom size="0.01235 0.0189 0.0226" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_bearing" pos="-0.038 0 0.8445">
+-        <inertial pos="0 0 0" mass="0.026" diaginertia="5.96483e-06 5.96483e-06 1.17173e-05"/>
+-        <geom size="0.026 0.026 0.0035" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_camera_b0201" pos="-0.0017 0 0.9712">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="5.86042e-06 3.78842e-06 3.94467e-06"/>
+-        <geom size="0.0106 0.019 0.0185" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_nozzle_brass" pos="-0.0201 0 0.9315">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="5e-07 4.66e-06 4.66e-06"/>
+-        <geom size="0.021 0.005 0.005" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_clips" pos="-0.038 0 0.87">
+-        <inertial pos="0 0 0" mass="0.0052" diaginertia="1.38667e-06 1.38667e-06 1.38667e-06"/>
+-        <geom size="0.02 0.02 0.02" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_and_water" pos="0 -0.035 0.82">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.16667e-05 3.41667e-05 1.41667e-05"/>
+-        <geom size="0.04 0.01 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_left" pos="0.0011 0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_right" pos="0.0011 -0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tank_hardware_tubing" pos="0.02 0 0.679">
+-        <inertial pos="0 0 0" mass="0.14" diaginertia="0.000508667 0.000158667 0.000583333"/>
+-        <geom size="0.05 0.1 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_water" pos="0 0 0.6739">
+-        <inertial pos="0 0 0" mass="0.7806" diaginertia="0.00850049 0.00147598 0.00912289"/>
+-        <geom size="0.0635 0.17615 0.0405" type="box" contype="0" conaffinity="0" group="1" rgba="0.25 0.55 0.9 0.6" mass="0"/>
+-      </body>
+-    </body>
+-  </worldbody>
+-
+-  <actuator>
+-    <general name="leg_left_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-  </actuator>
+-
+-  <sensor>
+-    <jointpos joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_pos"/>
+-    <jointpos joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_pos"/>
+-    <jointpos joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_pos"/>
+-    <jointpos joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_pos"/>
+-    <jointpos joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_pos"/>
+-    <jointpos joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_pos"/>
+-    <jointpos joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_pos"/>
+-    <jointpos joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_pos"/>
+-    <jointvel joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_vel"/>
+-    <jointvel joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_vel"/>
+-    <jointvel joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_vel"/>
+-    <jointvel joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_vel"/>
+-    <jointvel joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_vel"/>
+-    <jointvel joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_vel"/>
+-    <jointvel joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_vel"/>
+-    <jointvel joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_vel"/>
+-    <jointactuatorfrc joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_torque"/>
+-    <framequat objtype="site" objname="imu" name="imu_quat"/>
+-    <gyro site="imu" name="imu_gyro"/>
+-    <accelerometer site="imu" name="imu_acc"/>
+-    <framepos objtype="site" objname="imu" name="frame_pos"/>
+-    <framelinvel objtype="site" objname="imu" name="frame_vel"/>
+-  </sensor>
+-
+-  <keyframe>
+-    <key name="stand" qpos="0 0 -0.0456458 0.99875 0 0.0499792 0 0 0 -0.2 0.4 -0.3 0 0 0 -0.2 0.4 -0.3 0"/>
+-  </keyframe>
+-</mujoco>
+diff --git a/sim/payload/models/bhl_F2_empty.xml b/sim/payload/models/bhl_F2_empty.xml
+deleted file mode 100644
+index f20394c..0000000
+--- a/sim/payload/models/bhl_F2_empty.xml
++++ /dev/null
+@@ -1,402 +0,0 @@
+-<mujoco model="bhl_F2_empty">
+-  <compiler angle="radian" meshdir="../../../third_party/berkeley-humanoid-lite-assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/meshes"/>
+-
+-  <size nkey="1"/>
+-
+-  <default>
+-    <default class="berkeley-humanoid-lite">
+-      <joint armature="0.005" frictionloss="0.1"/>
+-      <general biastype="affine" gainprm="50" biasprm="0 -50 1"/>
+-      <default class="visual">
+-        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+-      </default>
+-      <default class="collision">
+-        <geom group="3"/>
+-      </default>
+-    </default>
+-  </default>
+-
+-  <asset>
+-    <material name="base_visual_material" rgba="0.67254 0.67254 0.67254 1"/>
+-    <material name="imu_2_visual_material" rgba="0.8 0.8 0.8 1"/>
+-    <material name="leg_left_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_left_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_left_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_left_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_left_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_left_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <material name="leg_right_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_right_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_right_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_right_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_right_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_right_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <mesh name="base_visual" file="base_visual.stl"/>
+-    <mesh name="leg_left_knee_pitch_visual" file="leg_left_knee_pitch_visual.stl"/>
+-    <mesh name="leg_right_hip_pitch_visual" file="leg_right_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_yaw_visual" file="leg_left_hip_yaw_visual.stl"/>
+-    <mesh name="leg_right_hip_yaw_visual" file="leg_right_hip_yaw_visual.stl"/>
+-    <mesh name="leg_left_hip_pitch_visual" file="leg_left_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_roll_visual" file="leg_left_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_hip_roll_visual" file="leg_right_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_knee_pitch_visual" file="leg_right_knee_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_roll_visual" file="leg_left_ankle_roll_visual.stl"/>
+-    <mesh name="leg_right_ankle_roll_visual" file="leg_right_ankle_roll_visual.stl"/>
+-    <mesh name="imu_2_visual" file="imu_2_visual.stl"/>
+-    <mesh name="leg_right_ankle_pitch_visual" file="leg_right_ankle_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_pitch_visual" file="leg_left_ankle_pitch_visual.stl"/>
+-  </asset>
+-
+-  <worldbody>
+-    <geom name="floor" size="0 0 0.05" type="plane" rgba="0.3 0.35 0.4 1"/>
+-    <light pos="0 0 2.5" type="directional"/>
+-    <body name="base" childclass="berkeley-humanoid-lite">
+-      <inertial pos="-0.00674223 -0.00252806 0.628066" quat="0.99986 0.00566675 0.0155111 0.00255851" mass="2.27759" diaginertia="0.0358878 0.0269471 0.0174964"/>
+-      <joint name="base_freejoint" type="free" armature="0" frictionloss="0"/>
+-      <geom class="collision" size="0.075 0.07 0.115" pos="0 0 0.71" quat="0.707107 0 0 -0.707107" type="box"/>
+-      <geom class="visual" pos="-0.0030965 0.000264765 0.675059" quat="1 0 0 0" material="base_visual_material" mesh="base_visual"/>
+-      <body name="imu_2" pos="0.061722 0 0.68" quat="1 0 0 0">
+-        <inertial pos="0 0 0.0025" quat="0.5 0.5 -0.5 0.5" mass="0.00197704" diaginertia="1.43815e-07 1.11441e-07 4.06118e-08"/>
+-        <geom class="visual" pos="0 0 0.0025" quat="1 0 0 0" material="imu_2_visual_material" mesh="imu_2_visual"/>
+-        <site name="imu" pos="0 0 0.005" group="3"/>
+-      </body>
+-      <body name="leg_left_hip_roll" pos="-0.0290919 0.08 0.542631" quat="0.92388 0 0.382683 0">
+-        <inertial pos="-0.00410941 -0.000112596 -0.0464623" quat="0.998579 -0.0134956 0.0323242 0.0401687" mass="0.83786" diaginertia="0.00098151 0.00089565 0.000726479"/>
+-        <joint name="leg_left_hip_roll_joint" range="-0.174533 1.5708"/>
+-        <geom class="visual" pos="-0.00410941 -0.000112596 -0.0464623" quat="0.92388 0 -0.382683 0" material="leg_left_hip_roll_visual_material" mesh="leg_left_hip_roll_visual"/>
+-        <body name="leg_left_hip_yaw" pos="0.027 0 -0.052" quat="0.5 -0.5 0.5 -0.5">
+-          <inertial pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.999084 -0.0161651 -0.0382793 -0.010234" mass="0.837683" diaginertia="0.000980566 0.000898328 0.00072259"/>
+-          <joint name="leg_left_hip_yaw_joint" range="-0.981748 0.589049"/>
+-          <geom class="visual" pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_left_hip_yaw_visual_material" mesh="leg_left_hip_yaw_visual"/>
+-          <body name="leg_left_hip_pitch" pos="0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.0030405 0.120388 0.0210924" quat="0.761917 0.646837 0.0270387 0.0188057" mass="0.947974" diaginertia="0.00287266 0.00264321 0.000972851"/>
+-            <joint name="leg_left_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.0030405 0.120388 0.0210924" quat="0.707107 0.707107 0 0" material="leg_left_hip_pitch_visual_material" mesh="leg_left_hip_pitch_visual"/>
+-            <body name="leg_left_knee_pitch" pos="0 0.15 -0.018" quat="0 0 0 -1">
+-              <inertial pos="-4.14041e-05 -0.112249 0.0257397" quat="0.716105 0.697988 -0.00189175 0.00175183" mass="0.653864" diaginertia="0.00230127 0.00203823 0.000558782"/>
+-              <joint name="leg_left_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 -0.115 0.022" quat="0.5 -0.5 0.5 0.5" type="cylinder"/>
+-              <geom class="visual" pos="-4.14041e-05 -0.112249 0.0257397" quat="0 0 0.707107 0.707107" material="leg_left_knee_pitch_visual_material" mesh="leg_left_knee_pitch_visual"/>
+-              <body name="leg_left_ankle_pitch" pos="0 -0.16 -0.003" quat="0 0 0 -1">
+-                <inertial pos="0.0131065 0.0273743 0.0274153" quat="0.97446 -0.0895638 0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96933e-05"/>
+-                <joint name="leg_left_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 0.0274153" quat="0.707107 0.707107 0 0" material="leg_left_ankle_pitch_visual_material" mesh="leg_left_ankle_pitch_visual"/>
+-                <body name="leg_left_ankle_roll" pos="0.03 0.05 0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_left_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_left_ankle_roll_visual_material" mesh="leg_left_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="leg_right_hip_roll" pos="-0.0290919 -0.08 0.542631" quat="0 0.382683 0 0.92388">
+-        <inertial pos="0.00410941 -0.00018505 -0.0464478" quat="0.99915 -0.0125114 -0.0311449 -0.0239221" mass="0.83786" diaginertia="0.000980934 0.000896266 0.000726135"/>
+-        <joint name="leg_right_hip_roll_joint" range="-1.5708 0.174533"/>
+-        <geom class="visual" pos="0.00410941 -0.00018505 -0.0464478" quat="0 -0.382683 0 -0.92388" material="leg_right_hip_roll_visual_material" mesh="leg_right_hip_roll_visual"/>
+-        <body name="leg_right_hip_yaw" pos="-0.027 0 -0.052" quat="0.5 -0.5 -0.5 0.5">
+-          <inertial pos="0.00411632 -1.3851e-05 0.0463238" quat="0.999168 -0.0154252 0.0370844 -0.00703097" mass="0.837683" diaginertia="0.00098034 0.000898597 0.000722286"/>
+-          <joint name="leg_right_hip_yaw_joint" range="-0.589049 0.981748"/>
+-          <geom class="visual" pos="0.00411632 -1.3851e-05 0.0463238" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_right_hip_yaw_visual_material" mesh="leg_right_hip_yaw_visual"/>
+-          <body name="leg_right_hip_pitch" pos="-0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.00319928 0.120388 -0.0210924" quat="0.646378 0.762188 0.00805307 0.0346537" mass="0.947974" diaginertia="0.00287232 0.00264204 0.000972473"/>
+-            <joint name="leg_right_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 -0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.00319928 0.120388 -0.0210924" quat="0.707107 0.707107 0 0" material="leg_right_hip_pitch_visual_material" mesh="leg_right_hip_pitch_visual"/>
+-            <body name="leg_right_knee_pitch" pos="0 0.15 0.018">
+-              <inertial pos="-5.09429e-05 0.112249 -0.0257397" quat="0.716106 0.697988 0.00180037 -0.00128014" mass="0.653864" diaginertia="0.00230127 0.00203824 0.00055878"/>
+-              <joint name="leg_right_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 0.115 -0.022" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-              <geom class="visual" pos="-5.09429e-05 0.112249 -0.0257397" quat="0.707107 0.707107 0 0" material="leg_right_knee_pitch_visual_material" mesh="leg_right_knee_pitch_visual"/>
+-              <body name="leg_right_ankle_pitch" pos="0 0.16 0.003" quat="1 0 0 0">
+-                <inertial pos="0.0131065 0.0273743 -0.0274153" quat="0.97446 0.0895638 -0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96934e-05"/>
+-                <joint name="leg_right_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 -0.0274153" quat="0.707107 0.707107 0 0" material="leg_right_ankle_pitch_visual_material" mesh="leg_right_ankle_pitch_visual"/>
+-                <body name="leg_right_ankle_roll" pos="0.03 0.05 -0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_right_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_right_ankle_roll_visual_material" mesh="leg_right_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="payload_shelf_acrylic" pos="0 0 0.6825">
+-        <inertial pos="0 0 0" mass="0.091" diaginertia="9.02872e-05 0.000148823 0.000238731"/>
+-        <geom size="0.07 0.0545 0.0025" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_aep18024" pos="0.028 0 0.7245">
+-        <inertial pos="0 0 0" mass="0.4" diaginertia="0.000398042 0.000261367 0.000243342"/>
+-        <geom size="0.02 0.03775 0.0395" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_estop_contacts" pos="-0.013 0.0485 0.759">
+-        <inertial pos="0 0 0" mass="0.06" diaginertia="1.8545e-05 9e-06 1.8545e-05"/>
+-        <geom size="0.015 0.0265 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_boost_ham5925" pos="-0.0105 -0.0215 0.698">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="1.83788e-05 7.12875e-06 2.04375e-05"/>
+-        <geom size="0.0175 0.0325 0.013" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_wiring_small" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.3" diaginertia="0.00041 0.00041 0.00032"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_a" pos="-0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_b" pos="0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_3s" pos="-0.0965 0 0.653">
+-        <inertial pos="0 0 0" mass="0.362" diaginertia="0.000638327 9.09827e-05 0.000601644"/>
+-        <geom size="0.015 0.069 0.023" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_diode_mbrt400100" pos="-0.0862 0 0.6972">
+-        <inertial pos="0 0 0" mass="0.075" diaginertia="5.62836e-05 4.66862e-06 5.58011e-05"/>
+-        <geom size="0.00915 0.04635 0.01015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_rock3c" pos="-0.0938 -0.045 0.7804">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="4.03398e-05 3.03294e-05 1.35096e-05"/>
+-        <geom size="0.0108 0.028 0.04365" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_shunt_100a" pos="-0.0895 0.046 0.7675">
+-        <inertial pos="0 0 0" mass="0.08" diaginertia="8.41667e-05 7.76667e-05 1.48333e-05"/>
+-        <geom size="0.0125 0.02 0.0525" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_1" pos="-0.123 -0.043 0.643">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_2" pos="-0.123 -0.043 0.663">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_buck_5v" pos="-0.122 0.0007 0.6517">
+-        <inertial pos="0 0 0" mass="0.007" diaginertia="7.52687e-07 4.34677e-07 4.34677e-07"/>
+-        <geom size="0.005 0.0127 0.0127" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_mosfet_dfr0457" pos="-0.1245 0.04 0.653">
+-        <inertial pos="0 0 0" mass="0.01" diaginertia="2.46667e-06 1.04083e-06 1.80083e-06"/>
+-        <geom size="0.0075 0.022 0.016" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav6001" pos="-0.1235 -0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.90542e-06 4.18542e-06"/>
+-        <geom size="0.0105 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1808" pos="-0.123 -0.044 0.7385">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="3.46562e-06 1.48281e-06 3.19281e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1625a" pos="-0.123 0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.97708e-06 4.25708e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_24v" pos="-0.1115 0 0.742">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.66704e-06 5.55227e-06 5.55227e-06"/>
+-        <geom size="0.0225 0.01265 0.01265" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_12v" pos="-0.114 0 0.807">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="9.216e-07 2.4608e-06 2.4608e-06"/>
+-        <geom size="0.02 0.0096 0.0096" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_im10a" pos="0.059 0 0.7137">
+-        <inertial pos="0 0 0" mass="0.05" diaginertia="2.49604e-05 1.07798e-05 1.53214e-05"/>
+-        <geom size="0.00585 0.02975 0.02475" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_1" pos="0.084 -0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_2" pos="0.084 0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_k2" pos="-0.0945 0.0612 0.699">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="3.85063e-06 5.0225e-06 4.95313e-06"/>
+-        <geom size="0.0175 0.01375 0.014" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_dwp385" pos="-0.048 -0.0005 0.742">
+-        <inertial pos="0 0 0" mass="0.13" diaginertia="0.000131138 3.74833e-05 0.000118701"/>
+-        <geom size="0.017 0.0495 0.024" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_filter_inline" pos="-0.01 0.037 0.6985">
+-        <inertial pos="0 0 0" mass="0.006" diaginertia="6.505e-07 8.245e-07 8.5e-07"/>
+-        <geom size="0.016 0.013 0.0125" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_battery_holder" pos="0 0 0.6185">
+-        <inertial pos="0 0 0" mass="0.1147" diaginertia="6.40504e-05 0.000178253 0.000218886"/>
+-        <geom size="0.066 0.037 0.0175" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_left" pos="-0.0725 0.0649 0.7445">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="2.80657e-05 2.77808e-05 3.46567e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_right" pos="-0.0725 -0.0649 0.7436">
+-        <inertial pos="0 0 0" mass="0.0146" diaginertia="2.76865e-05 2.74054e-05 3.41883e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_basket" pos="-0.0998 -0.0003 0.6437">
+-        <inertial pos="0 0 0" mass="0.1181" diaginertia="0.000242351 6.62935e-05 0.000237785"/>
+-        <geom size="0.028 0.0725 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_cover" pos="-0.1189 0.0009 0.7353">
+-        <inertial pos="0 0 0" mass="0.151" diaginertia="0.000833712 0.000581341 0.000352258"/>
+-        <geom size="0.0315 0.0775 0.10275" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_mount" pos="0.0553 0 0.7048">
+-        <inertial pos="0 0 0" mass="0.0224" diaginertia="1.34741e-05 5.94767e-06 8.736e-06"/>
+-        <geom size="0.009 0.033 0.02675" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_plate_al2" pos="-0.076 -0.0001 0.726">
+-        <inertial pos="0 0 0" mass="0.157" diaginertia="0.000807294 0.000512971 0.000294427"/>
+-        <geom size="0.001 0.075 0.099" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_holder" pos="-0.048 -0.0202 0.703">
+-        <inertial pos="0 0 0" mass="0.0331" diaginertia="1.80309e-05 9.91524e-06 1.59149e-05"/>
+-        <geom size="0.0188 0.033 0.02335" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_left" pos="0.073 0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_right" pos="0.073 -0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_frame_clips" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.024" diaginertia="3.28e-05 3.28e-05 2.56e-05"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_deck_f1" pos="-0.0014 0.0014 0.833">
+-        <inertial pos="0 0 0" mass="0.0762" diaginertia="5.87502e-05 0.00015875 0.000217043"/>
+-        <geom size="0.079 0.048 0.003" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_base" pos="-0.0353 0 0.8374">
+-        <inertial pos="0 0 0" mass="0.0426" diaginertia="3.05619e-05 3.05619e-05 4.544e-05"/>
+-        <geom size="0.04 0.04 0.0235" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_yoke" pos="-0.038 -0.0001 0.8498">
+-        <inertial pos="0 0 0" mass="0.0341" diaginertia="1.8853e-05 1.8853e-05 3.28269e-05"/>
+-        <geom size="0.038 0.038 0.01465" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tilt_u" pos="-0.038 0 0.9087">
+-        <inertial pos="0 0 0" mass="0.0278" diaginertia="9.56144e-06 1.06103e-05 1.34812e-05"/>
+-        <geom size="0.028 0.0259 0.019" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_head_f1" pos="-0.0218 0 0.9452">
+-        <inertial pos="0 0 0" mass="0.054" diaginertia="4.39733e-05 5.49634e-05 3.72341e-05"/>
+-        <geom size="0.0366 0.027 0.0414" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_servo" pos="-0.0261 0 0.82">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="1.51221e-05 2.57498e-05 1.96774e-05"/>
+-        <geom size="0.0226 0.01235 0.0189" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_tilt_servo" pos="-0.038 0 0.8811">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="2.57498e-05 1.96774e-05 1.51221e-05"/>
+-        <geom size="0.01235 0.0189 0.0226" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_bearing" pos="-0.038 0 0.8445">
+-        <inertial pos="0 0 0" mass="0.026" diaginertia="5.96483e-06 5.96483e-06 1.17173e-05"/>
+-        <geom size="0.026 0.026 0.0035" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_camera_b0201" pos="-0.0017 0 0.9712">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="5.86042e-06 3.78842e-06 3.94467e-06"/>
+-        <geom size="0.0106 0.019 0.0185" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_nozzle_brass" pos="-0.0201 0 0.9315">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="5e-07 4.66e-06 4.66e-06"/>
+-        <geom size="0.021 0.005 0.005" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_clips" pos="-0.038 0 0.87">
+-        <inertial pos="0 0 0" mass="0.0052" diaginertia="1.38667e-06 1.38667e-06 1.38667e-06"/>
+-        <geom size="0.02 0.02 0.02" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_and_water" pos="0 -0.035 0.82">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.16667e-05 3.41667e-05 1.41667e-05"/>
+-        <geom size="0.04 0.01 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_left" pos="0.0011 0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_right" pos="0.0011 -0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tank_hardware_tubing" pos="0.02 0 0.679">
+-        <inertial pos="0 0 0" mass="0.14" diaginertia="0.000508667 0.000158667 0.000583333"/>
+-        <geom size="0.05 0.1 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-    </body>
+-  </worldbody>
+-
+-  <actuator>
+-    <general name="leg_left_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-  </actuator>
+-
+-  <sensor>
+-    <jointpos joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_pos"/>
+-    <jointpos joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_pos"/>
+-    <jointpos joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_pos"/>
+-    <jointpos joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_pos"/>
+-    <jointpos joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_pos"/>
+-    <jointpos joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_pos"/>
+-    <jointpos joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_pos"/>
+-    <jointpos joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_pos"/>
+-    <jointvel joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_vel"/>
+-    <jointvel joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_vel"/>
+-    <jointvel joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_vel"/>
+-    <jointvel joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_vel"/>
+-    <jointvel joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_vel"/>
+-    <jointvel joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_vel"/>
+-    <jointvel joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_vel"/>
+-    <jointvel joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_vel"/>
+-    <jointactuatorfrc joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_torque"/>
+-    <framequat objtype="site" objname="imu" name="imu_quat"/>
+-    <gyro site="imu" name="imu_gyro"/>
+-    <accelerometer site="imu" name="imu_acc"/>
+-    <framepos objtype="site" objname="imu" name="frame_pos"/>
+-    <framelinvel objtype="site" objname="imu" name="frame_vel"/>
+-  </sensor>
+-
+-  <keyframe>
+-    <key name="stand" qpos="0 0 -0.0456458 0.99875 0 0.0499792 0 0 0 -0.2 0.4 -0.3 0 0 0 -0.2 0.4 -0.3 0"/>
+-  </keyframe>
+-</mujoco>
+diff --git a/sim/payload/models/bhl_F2_half.xml b/sim/payload/models/bhl_F2_half.xml
+deleted file mode 100644
+index 628dbf4..0000000
+--- a/sim/payload/models/bhl_F2_half.xml
++++ /dev/null
+@@ -1,406 +0,0 @@
+-<mujoco model="bhl_F2_half">
+-  <compiler angle="radian" meshdir="../../../third_party/berkeley-humanoid-lite-assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/meshes"/>
+-
+-  <size nkey="1"/>
+-
+-  <default>
+-    <default class="berkeley-humanoid-lite">
+-      <joint armature="0.005" frictionloss="0.1"/>
+-      <general biastype="affine" gainprm="50" biasprm="0 -50 1"/>
+-      <default class="visual">
+-        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+-      </default>
+-      <default class="collision">
+-        <geom group="3"/>
+-      </default>
+-    </default>
+-  </default>
+-
+-  <asset>
+-    <material name="base_visual_material" rgba="0.67254 0.67254 0.67254 1"/>
+-    <material name="imu_2_visual_material" rgba="0.8 0.8 0.8 1"/>
+-    <material name="leg_left_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_left_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_left_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_left_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_left_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_left_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <material name="leg_right_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_right_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_right_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_right_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_right_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_right_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <mesh name="base_visual" file="base_visual.stl"/>
+-    <mesh name="leg_left_knee_pitch_visual" file="leg_left_knee_pitch_visual.stl"/>
+-    <mesh name="leg_right_hip_pitch_visual" file="leg_right_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_yaw_visual" file="leg_left_hip_yaw_visual.stl"/>
+-    <mesh name="leg_right_hip_yaw_visual" file="leg_right_hip_yaw_visual.stl"/>
+-    <mesh name="leg_left_hip_pitch_visual" file="leg_left_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_roll_visual" file="leg_left_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_hip_roll_visual" file="leg_right_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_knee_pitch_visual" file="leg_right_knee_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_roll_visual" file="leg_left_ankle_roll_visual.stl"/>
+-    <mesh name="leg_right_ankle_roll_visual" file="leg_right_ankle_roll_visual.stl"/>
+-    <mesh name="imu_2_visual" file="imu_2_visual.stl"/>
+-    <mesh name="leg_right_ankle_pitch_visual" file="leg_right_ankle_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_pitch_visual" file="leg_left_ankle_pitch_visual.stl"/>
+-  </asset>
+-
+-  <worldbody>
+-    <geom name="floor" size="0 0 0.05" type="plane" rgba="0.3 0.35 0.4 1"/>
+-    <light pos="0 0 2.5" type="directional"/>
+-    <body name="base" childclass="berkeley-humanoid-lite">
+-      <inertial pos="-0.00674223 -0.00252806 0.628066" quat="0.99986 0.00566675 0.0155111 0.00255851" mass="2.27759" diaginertia="0.0358878 0.0269471 0.0174964"/>
+-      <joint name="base_freejoint" type="free" armature="0" frictionloss="0"/>
+-      <geom class="collision" size="0.075 0.07 0.115" pos="0 0 0.71" quat="0.707107 0 0 -0.707107" type="box"/>
+-      <geom class="visual" pos="-0.0030965 0.000264765 0.675059" quat="1 0 0 0" material="base_visual_material" mesh="base_visual"/>
+-      <body name="imu_2" pos="0.061722 0 0.68" quat="1 0 0 0">
+-        <inertial pos="0 0 0.0025" quat="0.5 0.5 -0.5 0.5" mass="0.00197704" diaginertia="1.43815e-07 1.11441e-07 4.06118e-08"/>
+-        <geom class="visual" pos="0 0 0.0025" quat="1 0 0 0" material="imu_2_visual_material" mesh="imu_2_visual"/>
+-        <site name="imu" pos="0 0 0.005" group="3"/>
+-      </body>
+-      <body name="leg_left_hip_roll" pos="-0.0290919 0.08 0.542631" quat="0.92388 0 0.382683 0">
+-        <inertial pos="-0.00410941 -0.000112596 -0.0464623" quat="0.998579 -0.0134956 0.0323242 0.0401687" mass="0.83786" diaginertia="0.00098151 0.00089565 0.000726479"/>
+-        <joint name="leg_left_hip_roll_joint" range="-0.174533 1.5708"/>
+-        <geom class="visual" pos="-0.00410941 -0.000112596 -0.0464623" quat="0.92388 0 -0.382683 0" material="leg_left_hip_roll_visual_material" mesh="leg_left_hip_roll_visual"/>
+-        <body name="leg_left_hip_yaw" pos="0.027 0 -0.052" quat="0.5 -0.5 0.5 -0.5">
+-          <inertial pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.999084 -0.0161651 -0.0382793 -0.010234" mass="0.837683" diaginertia="0.000980566 0.000898328 0.00072259"/>
+-          <joint name="leg_left_hip_yaw_joint" range="-0.981748 0.589049"/>
+-          <geom class="visual" pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_left_hip_yaw_visual_material" mesh="leg_left_hip_yaw_visual"/>
+-          <body name="leg_left_hip_pitch" pos="0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.0030405 0.120388 0.0210924" quat="0.761917 0.646837 0.0270387 0.0188057" mass="0.947974" diaginertia="0.00287266 0.00264321 0.000972851"/>
+-            <joint name="leg_left_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.0030405 0.120388 0.0210924" quat="0.707107 0.707107 0 0" material="leg_left_hip_pitch_visual_material" mesh="leg_left_hip_pitch_visual"/>
+-            <body name="leg_left_knee_pitch" pos="0 0.15 -0.018" quat="0 0 0 -1">
+-              <inertial pos="-4.14041e-05 -0.112249 0.0257397" quat="0.716105 0.697988 -0.00189175 0.00175183" mass="0.653864" diaginertia="0.00230127 0.00203823 0.000558782"/>
+-              <joint name="leg_left_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 -0.115 0.022" quat="0.5 -0.5 0.5 0.5" type="cylinder"/>
+-              <geom class="visual" pos="-4.14041e-05 -0.112249 0.0257397" quat="0 0 0.707107 0.707107" material="leg_left_knee_pitch_visual_material" mesh="leg_left_knee_pitch_visual"/>
+-              <body name="leg_left_ankle_pitch" pos="0 -0.16 -0.003" quat="0 0 0 -1">
+-                <inertial pos="0.0131065 0.0273743 0.0274153" quat="0.97446 -0.0895638 0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96933e-05"/>
+-                <joint name="leg_left_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 0.0274153" quat="0.707107 0.707107 0 0" material="leg_left_ankle_pitch_visual_material" mesh="leg_left_ankle_pitch_visual"/>
+-                <body name="leg_left_ankle_roll" pos="0.03 0.05 0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_left_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_left_ankle_roll_visual_material" mesh="leg_left_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="leg_right_hip_roll" pos="-0.0290919 -0.08 0.542631" quat="0 0.382683 0 0.92388">
+-        <inertial pos="0.00410941 -0.00018505 -0.0464478" quat="0.99915 -0.0125114 -0.0311449 -0.0239221" mass="0.83786" diaginertia="0.000980934 0.000896266 0.000726135"/>
+-        <joint name="leg_right_hip_roll_joint" range="-1.5708 0.174533"/>
+-        <geom class="visual" pos="0.00410941 -0.00018505 -0.0464478" quat="0 -0.382683 0 -0.92388" material="leg_right_hip_roll_visual_material" mesh="leg_right_hip_roll_visual"/>
+-        <body name="leg_right_hip_yaw" pos="-0.027 0 -0.052" quat="0.5 -0.5 -0.5 0.5">
+-          <inertial pos="0.00411632 -1.3851e-05 0.0463238" quat="0.999168 -0.0154252 0.0370844 -0.00703097" mass="0.837683" diaginertia="0.00098034 0.000898597 0.000722286"/>
+-          <joint name="leg_right_hip_yaw_joint" range="-0.589049 0.981748"/>
+-          <geom class="visual" pos="0.00411632 -1.3851e-05 0.0463238" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_right_hip_yaw_visual_material" mesh="leg_right_hip_yaw_visual"/>
+-          <body name="leg_right_hip_pitch" pos="-0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.00319928 0.120388 -0.0210924" quat="0.646378 0.762188 0.00805307 0.0346537" mass="0.947974" diaginertia="0.00287232 0.00264204 0.000972473"/>
+-            <joint name="leg_right_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 -0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.00319928 0.120388 -0.0210924" quat="0.707107 0.707107 0 0" material="leg_right_hip_pitch_visual_material" mesh="leg_right_hip_pitch_visual"/>
+-            <body name="leg_right_knee_pitch" pos="0 0.15 0.018">
+-              <inertial pos="-5.09429e-05 0.112249 -0.0257397" quat="0.716106 0.697988 0.00180037 -0.00128014" mass="0.653864" diaginertia="0.00230127 0.00203824 0.00055878"/>
+-              <joint name="leg_right_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 0.115 -0.022" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-              <geom class="visual" pos="-5.09429e-05 0.112249 -0.0257397" quat="0.707107 0.707107 0 0" material="leg_right_knee_pitch_visual_material" mesh="leg_right_knee_pitch_visual"/>
+-              <body name="leg_right_ankle_pitch" pos="0 0.16 0.003" quat="1 0 0 0">
+-                <inertial pos="0.0131065 0.0273743 -0.0274153" quat="0.97446 0.0895638 -0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96934e-05"/>
+-                <joint name="leg_right_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 -0.0274153" quat="0.707107 0.707107 0 0" material="leg_right_ankle_pitch_visual_material" mesh="leg_right_ankle_pitch_visual"/>
+-                <body name="leg_right_ankle_roll" pos="0.03 0.05 -0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_right_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_right_ankle_roll_visual_material" mesh="leg_right_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="payload_shelf_acrylic" pos="0 0 0.6825">
+-        <inertial pos="0 0 0" mass="0.091" diaginertia="9.02872e-05 0.000148823 0.000238731"/>
+-        <geom size="0.07 0.0545 0.0025" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_aep18024" pos="0.028 0 0.7245">
+-        <inertial pos="0 0 0" mass="0.4" diaginertia="0.000398042 0.000261367 0.000243342"/>
+-        <geom size="0.02 0.03775 0.0395" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_estop_contacts" pos="-0.013 0.0485 0.759">
+-        <inertial pos="0 0 0" mass="0.06" diaginertia="1.8545e-05 9e-06 1.8545e-05"/>
+-        <geom size="0.015 0.0265 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_boost_ham5925" pos="-0.0105 -0.0215 0.698">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="1.83788e-05 7.12875e-06 2.04375e-05"/>
+-        <geom size="0.0175 0.0325 0.013" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_wiring_small" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.3" diaginertia="0.00041 0.00041 0.00032"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_a" pos="-0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_6s_b" pos="0.025 0 0.6472">
+-        <inertial pos="0 0 0" mass="0.603" diaginertia="0.00107516 0.000229203 0.00106796"/>
+-        <geom size="0.0235 0.069 0.02425" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_lipo_3s" pos="-0.0965 0 0.653">
+-        <inertial pos="0 0 0" mass="0.362" diaginertia="0.000638327 9.09827e-05 0.000601644"/>
+-        <geom size="0.015 0.069 0.023" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_diode_mbrt400100" pos="-0.0862 0 0.6972">
+-        <inertial pos="0 0 0" mass="0.075" diaginertia="5.62836e-05 4.66862e-06 5.58011e-05"/>
+-        <geom size="0.00915 0.04635 0.01015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_rock3c" pos="-0.0938 -0.045 0.7804">
+-        <inertial pos="0 0 0" mass="0.045" diaginertia="4.03398e-05 3.03294e-05 1.35096e-05"/>
+-        <geom size="0.0108 0.028 0.04365" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_shunt_100a" pos="-0.0895 0.046 0.7675">
+-        <inertial pos="0 0 0" mass="0.08" diaginertia="8.41667e-05 7.76667e-05 1.48333e-05"/>
+-        <geom size="0.0125 0.02 0.0525" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_1" pos="-0.123 -0.043 0.643">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_canable_2" pos="-0.123 -0.043 0.663">
+-        <inertial pos="0 0 0" mass="0.008" diaginertia="1.97333e-06 2.66667e-07 1.89867e-06"/>
+-        <geom size="0.006 0.026 0.008" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_buck_5v" pos="-0.122 0.0007 0.6517">
+-        <inertial pos="0 0 0" mass="0.007" diaginertia="7.52687e-07 4.34677e-07 4.34677e-07"/>
+-        <geom size="0.005 0.0127 0.0127" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_mosfet_dfr0457" pos="-0.1245 0.04 0.653">
+-        <inertial pos="0 0 0" mass="0.01" diaginertia="2.46667e-06 1.04083e-06 1.80083e-06"/>
+-        <geom size="0.0075 0.022 0.016" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav6001" pos="-0.1235 -0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.90542e-06 4.18542e-06"/>
+-        <geom size="0.0105 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1808" pos="-0.123 -0.044 0.7385">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="3.46562e-06 1.48281e-06 3.19281e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_meter_hav1625a" pos="-0.123 0.044 0.7785">
+-        <inertial pos="0 0 0" mass="0.02" diaginertia="4.62083e-06 1.97708e-06 4.25708e-06"/>
+-        <geom size="0.011 0.02275 0.01325" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_24v" pos="-0.1115 0 0.742">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.66704e-06 5.55227e-06 5.55227e-06"/>
+-        <geom size="0.0225 0.01265 0.01265" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_switch_pushlock_12v" pos="-0.114 0 0.807">
+-        <inertial pos="0 0 0" mass="0.015" diaginertia="9.216e-07 2.4608e-06 2.4608e-06"/>
+-        <geom size="0.02 0.0096 0.0096" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_im10a" pos="0.059 0 0.7137">
+-        <inertial pos="0 0 0" mass="0.05" diaginertia="2.49604e-05 1.07798e-05 1.53214e-05"/>
+-        <geom size="0.00585 0.02975 0.02475" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_1" pos="0.084 -0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_brake_resistor_2" pos="0.084 0.039 0.6">
+-        <inertial pos="0 0 0" mass="0.031" diaginertia="1.53476e-05 2.98633e-06 1.36839e-05"/>
+-        <geom size="0.008 0.0355 0.015" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_relay_k2" pos="-0.0945 0.0612 0.699">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="3.85063e-06 5.0225e-06 4.95313e-06"/>
+-        <geom size="0.0175 0.01375 0.014" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_dwp385" pos="-0.048 -0.0005 0.742">
+-        <inertial pos="0 0 0" mass="0.13" diaginertia="0.000131138 3.74833e-05 0.000118701"/>
+-        <geom size="0.017 0.0495 0.024" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_filter_inline" pos="-0.01 0.037 0.6985">
+-        <inertial pos="0 0 0" mass="0.006" diaginertia="6.505e-07 8.245e-07 8.5e-07"/>
+-        <geom size="0.016 0.013 0.0125" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_battery_holder" pos="0 0 0.6185">
+-        <inertial pos="0 0 0" mass="0.1147" diaginertia="6.40504e-05 0.000178253 0.000218886"/>
+-        <geom size="0.066 0.037 0.0175" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_left" pos="-0.0725 0.0649 0.7445">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="2.80657e-05 2.77808e-05 3.46567e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_spacer_right" pos="-0.0725 -0.0649 0.7436">
+-        <inertial pos="0 0 0" mass="0.0146" diaginertia="2.76865e-05 2.74054e-05 3.41883e-07"/>
+-        <geom size="0.0025 0.008 0.075" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_basket" pos="-0.0998 -0.0003 0.6437">
+-        <inertial pos="0 0 0" mass="0.1181" diaginertia="0.000242351 6.62935e-05 0.000237785"/>
+-        <geom size="0.028 0.0725 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_cover" pos="-0.1189 0.0009 0.7353">
+-        <inertial pos="0 0 0" mass="0.151" diaginertia="0.000833712 0.000581341 0.000352258"/>
+-        <geom size="0.0315 0.0775 0.10275" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_imu_mount" pos="0.0553 0 0.7048">
+-        <inertial pos="0 0 0" mass="0.0224" diaginertia="1.34741e-05 5.94767e-06 8.736e-06"/>
+-        <geom size="0.009 0.033 0.02675" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pod_plate_al2" pos="-0.076 -0.0001 0.726">
+-        <inertial pos="0 0 0" mass="0.157" diaginertia="0.000807294 0.000512971 0.000294427"/>
+-        <geom size="0.001 0.075 0.099" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pump_holder" pos="-0.048 -0.0202 0.703">
+-        <inertial pos="0 0 0" mass="0.0331" diaginertia="1.80309e-05 9.91524e-06 1.59149e-05"/>
+-        <geom size="0.0188 0.033 0.02335" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_left" pos="0.073 0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_resistor_mount_right" pos="0.073 -0.039 0.6005">
+-        <inertial pos="0 0 0" mass="0.0148" diaginertia="7.91553e-06 1.3875e-06 6.61683e-06"/>
+-        <geom size="0.003 0.0365 0.0165" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_frame_clips" pos="0 0 0.689">
+-        <inertial pos="0 0 0" mass="0.024" diaginertia="3.28e-05 3.28e-05 2.56e-05"/>
+-        <geom size="0.04 0.04 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_deck_f1" pos="-0.0014 0.0014 0.833">
+-        <inertial pos="0 0 0" mass="0.0762" diaginertia="5.87502e-05 0.00015875 0.000217043"/>
+-        <geom size="0.079 0.048 0.003" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_base" pos="-0.0353 0 0.8374">
+-        <inertial pos="0 0 0" mass="0.0426" diaginertia="3.05619e-05 3.05619e-05 4.544e-05"/>
+-        <geom size="0.04 0.04 0.0235" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_pan_yoke" pos="-0.038 -0.0001 0.8498">
+-        <inertial pos="0 0 0" mass="0.0341" diaginertia="1.8853e-05 1.8853e-05 3.28269e-05"/>
+-        <geom size="0.038 0.038 0.01465" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tilt_u" pos="-0.038 0 0.9087">
+-        <inertial pos="0 0 0" mass="0.0278" diaginertia="9.56144e-06 1.06103e-05 1.34812e-05"/>
+-        <geom size="0.028 0.0259 0.019" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_head_f1" pos="-0.0218 0 0.9452">
+-        <inertial pos="0 0 0" mass="0.054" diaginertia="4.39733e-05 5.49634e-05 3.72341e-05"/>
+-        <geom size="0.0366 0.027 0.0414" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_servo" pos="-0.0261 0 0.82">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="1.51221e-05 2.57498e-05 1.96774e-05"/>
+-        <geom size="0.0226 0.01235 0.0189" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_tilt_servo" pos="-0.038 0 0.8811">
+-        <inertial pos="0 0 0" mass="0.089" diaginertia="2.57498e-05 1.96774e-05 1.51221e-05"/>
+-        <geom size="0.01235 0.0189 0.0226" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_ref_pan_bearing" pos="-0.038 0 0.8445">
+-        <inertial pos="0 0 0" mass="0.026" diaginertia="5.96483e-06 5.96483e-06 1.17173e-05"/>
+-        <geom size="0.026 0.026 0.0035" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_camera_b0201" pos="-0.0017 0 0.9712">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="5.86042e-06 3.78842e-06 3.94467e-06"/>
+-        <geom size="0.0106 0.019 0.0185" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_nozzle_brass" pos="-0.0201 0 0.9315">
+-        <inertial pos="0 0 0" mass="0.03" diaginertia="5e-07 4.66e-06 4.66e-06"/>
+-        <geom size="0.021 0.005 0.005" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_clips" pos="-0.038 0 0.87">
+-        <inertial pos="0 0 0" mass="0.0052" diaginertia="1.38667e-06 1.38667e-06 1.38667e-06"/>
+-        <geom size="0.02 0.02 0.02" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_hose_and_water" pos="0 -0.035 0.82">
+-        <inertial pos="0 0 0" mass="0.025" diaginertia="2.16667e-05 3.41667e-05 1.41667e-05"/>
+-        <geom size="0.04 0.01 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_left" pos="0.0011 0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_r2_shell_right" pos="0.0011 -0.1004 0.675">
+-        <inertial pos="0 0 0" mass="0.1662" diaginertia="0.000171754 0.000413852 0.000308606"/>
+-        <geom size="0.0705 0.0245 0.05" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_tank_hardware_tubing" pos="0.02 0 0.679">
+-        <inertial pos="0 0 0" mass="0.14" diaginertia="0.000508667 0.000158667 0.000583333"/>
+-        <geom size="0.05 0.1 0.03" type="box" contype="0" conaffinity="0" group="1" rgba="0.85 0.2 0.1 1" mass="0"/>
+-      </body>
+-      <body name="payload_water" pos="0 0 0.6541">
+-        <inertial pos="0 0 0" mass="0.3902" diaginertia="0.00408915 0.000577797 0.00456028"/>
+-        <geom size="0.0635 0.17615 0.02025" type="box" contype="0" conaffinity="0" group="1" rgba="0.25 0.55 0.9 0.6" mass="0"/>
+-      </body>
+-    </body>
+-  </worldbody>
+-
+-  <actuator>
+-    <general name="leg_left_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-  </actuator>
+-
+-  <sensor>
+-    <jointpos joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_pos"/>
+-    <jointpos joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_pos"/>
+-    <jointpos joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_pos"/>
+-    <jointpos joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_pos"/>
+-    <jointpos joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_pos"/>
+-    <jointpos joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_pos"/>
+-    <jointpos joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_pos"/>
+-    <jointpos joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_pos"/>
+-    <jointvel joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_vel"/>
+-    <jointvel joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_vel"/>
+-    <jointvel joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_vel"/>
+-    <jointvel joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_vel"/>
+-    <jointvel joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_vel"/>
+-    <jointvel joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_vel"/>
+-    <jointvel joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_vel"/>
+-    <jointvel joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_vel"/>
+-    <jointactuatorfrc joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_torque"/>
+-    <framequat objtype="site" objname="imu" name="imu_quat"/>
+-    <gyro site="imu" name="imu_gyro"/>
+-    <accelerometer site="imu" name="imu_acc"/>
+-    <framepos objtype="site" objname="imu" name="frame_pos"/>
+-    <framelinvel objtype="site" objname="imu" name="frame_vel"/>
+-  </sensor>
+-
+-  <keyframe>
+-    <key name="stand" qpos="0 0 -0.0456458 0.99875 0 0.0499792 0 0 0 -0.2 0.4 -0.3 0 0 0 -0.2 0.4 -0.3 0"/>
+-  </keyframe>
+-</mujoco>
+diff --git a/sim/payload/models/bhl_biped.xml b/sim/payload/models/bhl_biped.xml
+deleted file mode 100644
+index 3b82828..0000000
+--- a/sim/payload/models/bhl_biped.xml
++++ /dev/null
+@@ -1,194 +0,0 @@
+-<mujoco model="bhl_biped">
+-  <compiler angle="radian" meshdir="../../../third_party/berkeley-humanoid-lite-assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/meshes"/>
+-
+-  <size nkey="1"/>
+-
+-  <default>
+-    <default class="berkeley-humanoid-lite">
+-      <joint armature="0.005" frictionloss="0.1"/>
+-      <general biastype="affine" gainprm="50" biasprm="0 -50 1"/>
+-      <default class="visual">
+-        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+-      </default>
+-      <default class="collision">
+-        <geom group="3"/>
+-      </default>
+-    </default>
+-  </default>
+-
+-  <asset>
+-    <material name="base_visual_material" rgba="0.67254 0.67254 0.67254 1"/>
+-    <material name="imu_2_visual_material" rgba="0.8 0.8 0.8 1"/>
+-    <material name="leg_left_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_left_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_left_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_left_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_left_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_left_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <material name="leg_right_hip_roll_visual_material" rgba="0.559597 0.559597 0.559597 1"/>
+-    <material name="leg_right_hip_yaw_visual_material" rgba="0.559547 0.559547 0.559547 1"/>
+-    <material name="leg_right_hip_pitch_visual_material" rgba="0.587522 0.587522 0.587522 1"/>
+-    <material name="leg_right_knee_pitch_visual_material" rgba="0.644721 0.644721 0.644721 1"/>
+-    <material name="leg_right_ankle_pitch_visual_material" rgba="0.743029 0.743029 0.743029 1"/>
+-    <material name="leg_right_ankle_roll_visual_material" rgba="0.664849 0.664849 0.664849 1"/>
+-    <mesh name="base_visual" file="base_visual.stl"/>
+-    <mesh name="leg_left_knee_pitch_visual" file="leg_left_knee_pitch_visual.stl"/>
+-    <mesh name="leg_right_hip_pitch_visual" file="leg_right_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_yaw_visual" file="leg_left_hip_yaw_visual.stl"/>
+-    <mesh name="leg_right_hip_yaw_visual" file="leg_right_hip_yaw_visual.stl"/>
+-    <mesh name="leg_left_hip_pitch_visual" file="leg_left_hip_pitch_visual.stl"/>
+-    <mesh name="leg_left_hip_roll_visual" file="leg_left_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_hip_roll_visual" file="leg_right_hip_roll_visual.stl"/>
+-    <mesh name="leg_right_knee_pitch_visual" file="leg_right_knee_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_roll_visual" file="leg_left_ankle_roll_visual.stl"/>
+-    <mesh name="leg_right_ankle_roll_visual" file="leg_right_ankle_roll_visual.stl"/>
+-    <mesh name="imu_2_visual" file="imu_2_visual.stl"/>
+-    <mesh name="leg_right_ankle_pitch_visual" file="leg_right_ankle_pitch_visual.stl"/>
+-    <mesh name="leg_left_ankle_pitch_visual" file="leg_left_ankle_pitch_visual.stl"/>
+-  </asset>
+-
+-  <worldbody>
+-    <geom name="floor" size="0 0 0.05" type="plane" rgba="0.3 0.35 0.4 1"/>
+-    <light pos="0 0 2.5" type="directional"/>
+-    <body name="base" childclass="berkeley-humanoid-lite">
+-      <inertial pos="-0.00461671 0.000372279 0.637874" quat="0.999831 -0.000711578 0.0183507 -0.000181861" mass="3.16059" diaginertia="0.0372718 0.0282653 0.0176203"/>
+-      <joint name="base_freejoint" type="free" armature="0" frictionloss="0"/>
+-      <geom class="collision" size="0.075 0.07 0.115" pos="0 0 0.71" quat="0.707107 0 0 -0.707107" type="box"/>
+-      <geom class="visual" pos="-0.0030965 0.000264765 0.675059" quat="1 0 0 0" material="base_visual_material" mesh="base_visual"/>
+-      <body name="imu_2" pos="0.061722 0 0.68" quat="1 0 0 0">
+-        <inertial pos="0 0 0.0025" quat="0.5 0.5 -0.5 0.5" mass="0.00197704" diaginertia="1.43815e-07 1.11441e-07 4.06118e-08"/>
+-        <geom class="visual" pos="0 0 0.0025" quat="1 0 0 0" material="imu_2_visual_material" mesh="imu_2_visual"/>
+-        <site name="imu" pos="0 0 0.005" group="3"/>
+-      </body>
+-      <body name="leg_left_hip_roll" pos="-0.0290919 0.08 0.542631" quat="0.92388 0 0.382683 0">
+-        <inertial pos="-0.00410941 -0.000112596 -0.0464623" quat="0.998579 -0.0134956 0.0323242 0.0401687" mass="0.83786" diaginertia="0.00098151 0.00089565 0.000726479"/>
+-        <joint name="leg_left_hip_roll_joint" range="-0.174533 1.5708"/>
+-        <geom class="visual" pos="-0.00410941 -0.000112596 -0.0464623" quat="0.92388 0 -0.382683 0" material="leg_left_hip_roll_visual_material" mesh="leg_left_hip_roll_visual"/>
+-        <body name="leg_left_hip_yaw" pos="0.027 0 -0.052" quat="0.5 -0.5 0.5 -0.5">
+-          <inertial pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.999084 -0.0161651 -0.0382793 -0.010234" mass="0.837683" diaginertia="0.000980566 0.000898328 0.00072259"/>
+-          <joint name="leg_left_hip_yaw_joint" range="-0.981748 0.589049"/>
+-          <geom class="visual" pos="-0.00411632 -8.63203e-05 0.0463382" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_left_hip_yaw_visual_material" mesh="leg_left_hip_yaw_visual"/>
+-          <body name="leg_left_hip_pitch" pos="0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.0030405 0.120388 0.0210924" quat="0.761917 0.646837 0.0270387 0.0188057" mass="0.947974" diaginertia="0.00287266 0.00264321 0.000972851"/>
+-            <joint name="leg_left_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.0030405 0.120388 0.0210924" quat="0.707107 0.707107 0 0" material="leg_left_hip_pitch_visual_material" mesh="leg_left_hip_pitch_visual"/>
+-            <body name="leg_left_knee_pitch" pos="0 0.15 -0.018" quat="0 0 0 -1">
+-              <inertial pos="-4.14041e-05 -0.112249 0.0257397" quat="0.716105 0.697988 -0.00189175 0.00175183" mass="0.653864" diaginertia="0.00230127 0.00203823 0.000558782"/>
+-              <joint name="leg_left_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 -0.115 0.022" quat="0.5 -0.5 0.5 0.5" type="cylinder"/>
+-              <geom class="visual" pos="-4.14041e-05 -0.112249 0.0257397" quat="0 0 0.707107 0.707107" material="leg_left_knee_pitch_visual_material" mesh="leg_left_knee_pitch_visual"/>
+-              <body name="leg_left_ankle_pitch" pos="0 -0.16 -0.003" quat="0 0 0 -1">
+-                <inertial pos="0.0131065 0.0273743 0.0274153" quat="0.97446 -0.0895638 0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96933e-05"/>
+-                <joint name="leg_left_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 0.0274153" quat="0.707107 0.707107 0 0" material="leg_left_ankle_pitch_visual_material" mesh="leg_left_ankle_pitch_visual"/>
+-                <body name="leg_left_ankle_roll" pos="0.03 0.05 0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_left_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_left_ankle_roll_visual_material" mesh="leg_left_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-      <body name="leg_right_hip_roll" pos="-0.0290919 -0.08 0.542631" quat="0 0.382683 0 0.92388">
+-        <inertial pos="0.00410941 -0.00018505 -0.0464478" quat="0.99915 -0.0125114 -0.0311449 -0.0239221" mass="0.83786" diaginertia="0.000980934 0.000896266 0.000726135"/>
+-        <joint name="leg_right_hip_roll_joint" range="-1.5708 0.174533"/>
+-        <geom class="visual" pos="0.00410941 -0.00018505 -0.0464478" quat="0 -0.382683 0 -0.92388" material="leg_right_hip_roll_visual_material" mesh="leg_right_hip_roll_visual"/>
+-        <body name="leg_right_hip_yaw" pos="-0.027 0 -0.052" quat="0.5 -0.5 -0.5 0.5">
+-          <inertial pos="0.00411632 -1.3851e-05 0.0463238" quat="0.999168 -0.0154252 0.0370844 -0.00703097" mass="0.837683" diaginertia="0.00098034 0.000898597 0.000722286"/>
+-          <joint name="leg_right_hip_yaw_joint" range="-0.589049 0.981748"/>
+-          <geom class="visual" pos="0.00411632 -1.3851e-05 0.0463238" quat="0.270598 0.653281 -0.653281 0.270598" material="leg_right_hip_yaw_visual_material" mesh="leg_right_hip_yaw_visual"/>
+-          <body name="leg_right_hip_pitch" pos="-0.027 0 0.052" quat="0.653281 0.270598 -0.653281 -0.270598">
+-            <inertial pos="0.00319928 0.120388 -0.0210924" quat="0.646378 0.762188 0.00805307 0.0346537" mass="0.947974" diaginertia="0.00287232 0.00264204 0.000972473"/>
+-            <joint name="leg_right_hip_pitch_joint" range="-1.89805 0.981748"/>
+-            <geom class="collision" size="0.05 0.065" pos="0.00597627 0.039 -0.0295" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-            <geom class="visual" pos="0.00319928 0.120388 -0.0210924" quat="0.707107 0.707107 0 0" material="leg_right_hip_pitch_visual_material" mesh="leg_right_hip_pitch_visual"/>
+-            <body name="leg_right_knee_pitch" pos="0 0.15 0.018">
+-              <inertial pos="-5.09429e-05 0.112249 -0.0257397" quat="0.716106 0.697988 0.00180037 -0.00128014" mass="0.653864" diaginertia="0.00230127 0.00203824 0.00055878"/>
+-              <joint name="leg_right_knee_pitch_joint" range="0 2.44346"/>
+-              <geom class="collision" size="0.04 0.075" pos="0 0.115 -0.022" quat="0.5 0.5 0.5 -0.5" type="cylinder"/>
+-              <geom class="visual" pos="-5.09429e-05 0.112249 -0.0257397" quat="0.707107 0.707107 0 0" material="leg_right_knee_pitch_visual_material" mesh="leg_right_knee_pitch_visual"/>
+-              <body name="leg_right_ankle_pitch" pos="0 0.16 0.003" quat="1 0 0 0">
+-                <inertial pos="0.0131065 0.0273743 -0.0274153" quat="0.97446 0.0895638 -0.0341084 -0.203084" mass="0.106196" diaginertia="0.000199494 0.000133736 7.96934e-05"/>
+-                <joint name="leg_right_ankle_pitch_joint" range="-0.785398 0.785398"/>
+-                <geom class="visual" pos="0.0131065 0.0273743 -0.0274153" quat="0.707107 0.707107 0 0" material="leg_right_ankle_pitch_visual_material" mesh="leg_right_ankle_pitch_visual"/>
+-                <body name="leg_right_ankle_roll" pos="0.03 0.05 -0.025" quat="0.707107 0 0.707107 0">
+-                  <inertial pos="2.29341e-05 0.0226611 0.0197836" quat="0.99849 0.0548312 0.000143945 0.00326776" mass="0.706476" diaginertia="0.00198705 0.00191918 0.000603903"/>
+-                  <joint name="leg_right_ankle_roll_joint" range="-0.261799 0.261799"/>
+-                  <geom class="collision" size="0.036 0.11 0.02" pos="0 0.03 0.006" quat="0.707107 0.707107 0 0" type="box"/>
+-                  <geom class="visual" pos="2.29341e-05 0.0226611 0.0197836" quat="0.5 0.5 -0.5 0.5" material="leg_right_ankle_roll_visual_material" mesh="leg_right_ankle_roll_visual"/>
+-                </body>
+-              </body>
+-            </body>
+-          </body>
+-        </body>
+-      </body>
+-    </body>
+-  </worldbody>
+-
+-  <actuator>
+-    <general name="leg_left_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_left_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_left_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_yaw_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_yaw_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_hip_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_hip_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_knee_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_knee_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_pitch_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_pitch_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-    <general name="leg_right_ankle_roll_joint" class="berkeley-humanoid-lite" joint="leg_right_ankle_roll_joint" forcerange="-20 20" biastype="none" gainprm="1"/>
+-  </actuator>
+-
+-  <sensor>
+-    <jointpos joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_pos"/>
+-    <jointpos joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_pos"/>
+-    <jointpos joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_pos"/>
+-    <jointpos joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_pos"/>
+-    <jointpos joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_pos"/>
+-    <jointpos joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_pos"/>
+-    <jointpos joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_pos"/>
+-    <jointpos joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_pos"/>
+-    <jointpos joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_pos"/>
+-    <jointpos joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_pos"/>
+-    <jointvel joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_vel"/>
+-    <jointvel joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_vel"/>
+-    <jointvel joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_vel"/>
+-    <jointvel joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_vel"/>
+-    <jointvel joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_vel"/>
+-    <jointvel joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_vel"/>
+-    <jointvel joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_vel"/>
+-    <jointvel joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_vel"/>
+-    <jointvel joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_vel"/>
+-    <jointvel joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_vel"/>
+-    <jointactuatorfrc joint="leg_left_hip_roll_joint" name="leg_left_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_yaw_joint" name="leg_left_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_left_hip_pitch_joint" name="leg_left_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_knee_pitch_joint" name="leg_left_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_pitch_joint" name="leg_left_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_left_ankle_roll_joint" name="leg_left_ankle_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_roll_joint" name="leg_right_hip_roll_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_yaw_joint" name="leg_right_hip_yaw_torque"/>
+-    <jointactuatorfrc joint="leg_right_hip_pitch_joint" name="leg_right_hip_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_knee_pitch_joint" name="leg_right_knee_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_pitch_joint" name="leg_right_ankle_pitch_torque"/>
+-    <jointactuatorfrc joint="leg_right_ankle_roll_joint" name="leg_right_ankle_roll_torque"/>
+-    <framequat objtype="site" objname="imu" name="imu_quat"/>
+-    <gyro site="imu" name="imu_gyro"/>
+-    <accelerometer site="imu" name="imu_acc"/>
+-    <framepos objtype="site" objname="imu" name="frame_pos"/>
+-    <framelinvel objtype="site" objname="imu" name="frame_vel"/>
+-  </sensor>
+-
+-  <keyframe>
+-    <key name="stand" qpos="0 0 -0.0456458 0.99875 0 0.0499792 0 0 0 -0.2 0.4 -0.3 0 0 0 -0.2 0.4 -0.3 0"/>
+-  </keyframe>
+-</mujoco>
+diff --git a/sim/sim2sim/gap_study.py b/sim/sim2sim/gap_study.py
+index b026c1a..708146e 100644
+--- a/sim/sim2sim/gap_study.py
++++ b/sim/sim2sim/gap_study.py
+@@ -203,7 +203,7 @@ def main(policies, cases, merge):
+            "minutes": old["minutes"] + (time.time() - t0) / 60}
+     for kind in ("walk", "push"):
+         res[kind] = [r for r in old[kind] if (r["case"], r["policy"]) not in done] + [r for r in rows if r["kind"] == kind]
+-    JSON.write_text(json.dumps(res), encoding="utf-8")
++    JSON.write_text(json.dumps(res, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)), encoding="utf-8")  # the drive of a case holds numpy arrays
+     write(res)
+     print(f"{len(js)} jobs in {(time.time() - t0) / 60:.1f} min")
+ 

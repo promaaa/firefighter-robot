@@ -1,0 +1,76 @@
+{
+ "joint": "left_hip_pitch",
+ "node": 5,
+ "stop_side": "hi",
+ "stop_deg_model": 56.25,
+ "use": "free_turn",
+ "press_deg_correction": 0.0,
+ "enc_ref": 0.7717876434326172,
+ "trials": [
+  {
+   "coarse_turn": 3.3098254203796387,
+   "fine_turn": 3.185997486114502,
+   "free_turn": 3.1150903701782227,
+   "coarse_iq": 6.20793342590332,
+   "fine_iq": 5.299646377563477,
+   "coarse_err_deg": 3.847077644429895,
+   "fine_err_deg": 2.990270422305752,
+   "other_turn": -2.2282767295837402,
+   "other_iq": 5.343955993652344
+  },
+  {
+   "coarse_turn": 3.309399366378784,
+   "fine_turn": 3.1857402324676514,
+   "free_turn": 3.1152641773223877,
+   "coarse_iq": 6.08140754699707,
+   "fine_iq": 5.202278137207031,
+   "coarse_err_deg": 3.7953029402995355,
+   "fine_err_deg": 2.997419213852705,
+   "other_turn": -2.2277872562408447,
+   "other_iq": 5.293200492858887
+  },
+  {
+   "coarse_turn": 3.330476760864258,
+   "fine_turn": 3.185866355895996,
+   "free_turn": 3.1154494285583496,
+   "coarse_iq": 6.522737979888916,
+   "fine_iq": 5.120199203491211,
+   "coarse_err_deg": 3.9774454727300963,
+   "fine_err_deg": 2.964749719214037,
+   "other_turn": -1.4497090578079224,
+   "other_iq": 4.7989420890808105
+  },
+  {
+   "coarse_turn": 3.326565742492676,
+   "fine_turn": 3.186023712158203,
+   "free_turn": 3.116140842437744,
+   "coarse_iq": 6.194648742675781,
+   "fine_iq": 5.129673004150391,
+   "coarse_err_deg": 3.819309913553102,
+   "fine_err_deg": 2.976308728055912,
+   "other_turn": -1.9768552780151367,
+   "other_iq": 5.301733493804932
+  },
+  {
+   "coarse_turn": 3.328005075454712,
+   "fine_turn": 3.186086893081665,
+   "free_turn": 3.115743398666382,
+   "coarse_iq": 6.268857479095459,
+   "fine_iq": 5.275232315063477,
+   "coarse_err_deg": 3.9107659223953455,
+   "fine_err_deg": 3.008636376948438,
+   "other_turn": -1.4491995573043823,
+   "other_iq": 4.4337477684021
+  }
+ ],
+ "std_deg": 0.00995930019896108,
+ "fine_std_deg": 0.003333698021098714,
+ "mean_coarse_minus_fine_deg": 3.2378768920898438,
+ "mean_press_deg": 1.6897270202636718,
+ "stop_deg_used": 56.25,
+ "span_deg": 121.25540428161621,
+ "model_span_deg": 165.0,
+ "mesh_span_deg": 208.64,
+ "span_ok": false,
+ "closest": null
+}

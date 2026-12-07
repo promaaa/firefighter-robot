@@ -1,0 +1,45 @@
+{
+ "joint": "left_knee_pitch",
+ "node": 7,
+ "stop_side": "lo",
+ "stop_deg_model": 0.0,
+ "use": "free_turn",
+ "press_deg_correction": 0.0,
+ "enc_ref": 0.46821174621582035,
+ "trials": [
+  {
+   "coarse_turn": 0.4426002502441406,
+   "fine_turn": 0.4598207473754883,
+   "free_turn": 0.46809940338134765,
+   "coarse_iq": 3.5907223224639893,
+   "fine_iq": 1.7382495403289795,
+   "coarse_err_deg": 2.1815948486328107,
+   "fine_err_deg": 1.0665919311810295
+  },
+  {
+   "coarse_turn": 0.44249439239501953,
+   "fine_turn": 0.46019840240478516,
+   "free_turn": 0.46801013946533204,
+   "coarse_iq": 3.431472063064575,
+   "fine_iq": 1.7722259759902954,
+   "coarse_err_deg": 2.179054260253903,
+   "fine_err_deg": 1.0452962402487151
+  },
+  {
+   "coarse_turn": 0.4421396255493164,
+   "fine_turn": 0.46119117736816406,
+   "free_turn": 0.46852569580078124,
+   "coarse_iq": 3.2693357467651367,
+   "fine_iq": 1.6182433366775513,
+   "coarse_err_deg": 2.232539855875067,
+   "fine_err_deg": 0.9572372436523406
+  }
+ ],
+ "std_deg": 0.006612654113494524,
+ "fine_std_deg": 0.016988383270149433,
+ "mean_coarse_minus_fine_deg": 0.4318084716796875,
+ "mean_press_deg": 0.1873992919921874,
+ "stop_deg_used": 0.0,
+ "old_enc_ref": 0.475311,
+ "diff_to_saved_deg": -0.1703820908203113
+}
