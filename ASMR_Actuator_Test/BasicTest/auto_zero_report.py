@@ -3,8 +3,8 @@
 1. 스토퍼 위치 재현성: 관절별 가장 최근 시험의 표준편차 (enc_ref, 정밀 접촉 위치), 눌림, 시험 횟수.
 2. 가동 범위: --span 시험이 있는 관절마다 실제 폭, MJCF 모델 폭, 메쉬 기구 폭을 막대 그래프(SVG)로 비교.
 
-    python auto_zero_report.py                       # data/auto_zero/ 전체
-    python auto_zero_report.py --log_dir DIR --out DIR/range_report.svg
+    python ASMR_Actuator_Test/BasicTest/auto_zero_report.py                       # data/auto_zero/ 전체
+    python ASMR_Actuator_Test/BasicTest/auto_zero_report.py --log_dir DIR --out DIR/range_report.svg
 
 출력: range_report.svg (브라우저로 열기), range_report.csv, repeatability.csv. 표는 화면에도 나온다.
 폭이 같아도 스토퍼의 절대 위치가 모델과 같다는 증명은 아니다 (폭이 맞으면 같다고 볼 근거가 생기는 정도).
@@ -23,6 +23,13 @@ TOL_DEG = 3.0                                    # auto_zero.py의 SPAN_TOL_DEG�
 STD_GOOD_DEG, STD_BAD_DEG = 0.3, 0.5             # enc_ref 표준편차: 좋음 / 저장 거부
 REAL_COLOR, MJCF_COLOR, MESH_COLOR = "#2f6fdb", "#d9822b", "#7b4fb8"
 TEXT, GRID, OK_COLOR, BAD_COLOR = "#1f2933", "#e3e8ee", "#1b7f4b", "#c0392b"
+
+
+def summary_by_joint(path, need=None):
+    """확정본(summary.json)에서 관절별 항목. --save로 저장한 것만 들어 있다."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {j: (f"summary.json[{j}] {d.get('saved_at', '')} <- {d.get('source_log', '')}", d)
+            for j, d in data.items() if "std_deg" in d and (need is None or need in d)}
 
 
 def latest_by_joint(log_dir, need=None):
@@ -46,9 +53,10 @@ def range_rows(found):
         ok_mjcf = abs(real - mjcf) <= TOL_DEG
         ok_mesh = mesh is not None and abs(real - mesh) <= TOL_DEG
         rows.append({"joint": joint, "real_deg": real, "mjcf_deg": mjcf, "mesh_deg": mesh,
+                     "far_is_interference": bool(d.get("far_is_interference")), "span_source": d.get("span_source", "motor"),
                      "real_minus_mjcf_deg": real - mjcf,
                      "real_minus_mesh_deg": None if mesh is None else real - mesh,
-                     "ok": ok_mjcf or ok_mesh, "trials": len(d.get("trials", [])), "file": name})
+                     "ok": ok_mjcf or ok_mesh, "trials": d.get("n_trials", len(d.get("trials", []))), "file": name})
     return rows
 
 
@@ -57,7 +65,7 @@ def repeat_rows(found):
     for joint in sorted(found):
         name, d = found[joint]
         std = d["std_deg"]
-        rows.append({"joint": joint, "trials": len(d.get("trials", [])), "enc_ref_std_deg": std,
+        rows.append({"joint": joint, "trials": d.get("n_trials", len(d.get("trials", []))), "enc_ref_std_deg": std,
                      "contact_std_deg": d.get("fine_std_deg"), "mean_press_deg": d.get("mean_press_deg"),
                      "enc_ref": d.get("enc_ref"), "diff_to_saved_deg": d.get("diff_to_saved_deg"),
                      "verdict": "좋음" if std <= STD_GOOD_DEG else ("보통" if std <= STD_BAD_DEG else "나쁨(저장 거부)"),
@@ -107,12 +115,13 @@ def svg_chart(rows):
             out.append(f'<text x="{x + bw / 2}" y="{y(val) - 4:.1f}" text-anchor="middle" fill="{TEXT}" font-size="11">{val:.1f}</text>')
         cx = gx + 1.5 * bw + 2
         color = OK_COLOR if r["ok"] else BAD_COLOR
+        verdict = "OK" if r["ok"] else ("부품 간섭" if r["far_is_interference"] else "확인 필요")
         mesh_txt = "메쉬 -" if r["real_minus_mesh_deg"] is None else f'메쉬 {r["real_minus_mesh_deg"]:+.1f}°'
         out += [f'<text x="{cx}" y="{height - 86}" text-anchor="middle" fill="{TEXT}">{escape(r["joint"].replace("_", " "))}</text>',
                 f'<text x="{cx}" y="{height - 68}" text-anchor="middle" fill="{TEXT}" font-size="11">MJCF {r["real_minus_mjcf_deg"]:+.1f}°</text>',
                 f'<text x="{cx}" y="{height - 54}" text-anchor="middle" fill="{TEXT}" font-size="11">{mesh_txt}</text>',
                 (f'<text x="{cx}" y="{height - 36}" text-anchor="middle" fill="{color}" font-weight="600">'
-                 f'{"OK" if r["ok"] else "확인 필요"}</text>')]
+                 f'{verdict}</text>')]
     out.append(f'<text x="{left}" y="{height - 12}" fill="{TEXT}" font-size="11">차이 = 실제 − 모델. 둘 중 하나와 ±{TOL_DEG:g}° 안이면 OK. '
                f'폭이 맞아도 스토퍼의 절대 위치가 같다는 증명은 아닙니다.</text>')
     out.append("</svg>")
@@ -133,14 +142,24 @@ def fmt(v, spec=".3f"):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log_dir", default=str(LOG_DIR))
+    ap.add_argument("--summary", default=None, help="확정본 summary.json (기본 <log_dir>/summary.json, 있으면 이것만 읽는다)")
+    ap.add_argument("--from_logs", action="store_true", help="확정본 대신 log_dir의 시각 로그 중 관절별 가장 최근 것을 읽는다")
     ap.add_argument("--out", default=None, help="SVG 경로 (기본: <log_dir>/range_report.svg)")
     args = ap.parse_args()
     out = Path(args.out) if args.out else Path(args.log_dir) / "range_report.svg"
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    every = latest_by_joint(args.log_dir)
+    summary = Path(args.summary) if args.summary else Path(args.log_dir) / "summary.json"
+    use_summary = summary.exists() and not args.from_logs
+    if use_summary:
+        load = lambda need=None: summary_by_joint(summary, need)
+        print(f"읽는 곳: 확정본 {summary} (--save로 저장한 관절만)\n")
+    else:
+        load = lambda need=None: latest_by_joint(args.log_dir, need)
+        print(f"읽는 곳: 시각 로그 {args.log_dir} (관절별 가장 최근, 확정본 없음 또는 --from_logs)\n")
+    every = load()
     if not every:
-        sys.exit(f"{args.log_dir}에 시험 로그(JSON)가 없습니다. auto_zero.py로 먼저 재세요.")
+        sys.exit("읽을 시험 결과가 없습니다. auto_zero.py로 --save까지 먼저 재세요." if use_summary else f"{args.log_dir}에 시험 로그(JSON)가 없습니다. auto_zero.py로 먼저 재세요.")
     rep = repeat_rows(every)
     print("== 스토퍼 위치 재현성 (관절별 가장 최근 시험) ==")
     print(f"{'관절':<20} {'횟수':>4} {'enc_ref 표준편차[deg]':>22} {'접촉위치 표준편차[deg]':>22} {'평균 눌림[deg]':>14}  판정")
@@ -150,7 +169,7 @@ def main():
     write_csv(out.with_name("repeatability.csv"), rep)
     print(f"표: {out.with_name('repeatability.csv')}\n")
 
-    spans = latest_by_joint(args.log_dir, need="span_deg")
+    spans = load("span_deg")
     if not spans:
         print("가동 폭(--span) 시험이 있는 관절이 없습니다. 그래프는 만들지 않았습니다.")
         return
@@ -161,7 +180,7 @@ def main():
     print(f"{'관절':<20} {'실제[deg]':>10} {'MJCF[deg]':>10} {'메쉬[deg]':>10} {'실제-MJCF':>10} {'실제-메쉬':>10}  판정")
     for r in rows:
         print(f"{r['joint']:<20} {r['real_deg']:>10.2f} {r['mjcf_deg']:>10.2f} {fmt(r['mesh_deg'], '.2f'):>10} "
-              f"{r['real_minus_mjcf_deg']:>+10.2f} {fmt(r['real_minus_mesh_deg'], '+.2f'):>10}  {'OK' if r['ok'] else '확인 필요'}")
+              f"{r['real_minus_mjcf_deg']:>+10.2f} {fmt(r['real_minus_mesh_deg'], '+.2f'):>10}  {'OK' if r['ok'] else ('간섭' if r['far_is_interference'] else '확인 필요')}")
     print(f"\n그래프: {out}\n표: {out.with_suffix('.csv')}")
 
 

@@ -1,0 +1,11 @@
+joint,real_deg,mjcf_deg,mesh_deg,far_is_interference,span_source,real_minus_mjcf_deg,real_minus_mesh_deg,ok,trials,file
+left_ankle_pitch,93.86887822151184,90.0,90.0,True,motor,3.868878221511835,3.868878221511835,False,5,summary.json[left_ankle_pitch] 2026-12-04T19:02:07+09:00 <- 20261204_185657_left_ankle_pitch.json
+left_ankle_roll,33.91694736480713,30.0,30.0,True,motor,3.916947364807129,3.916947364807129,False,3,summary.json[left_ankle_roll] 2026-12-04T19:52:54+09:00 <- 20261204_195100_left_ankle_roll.json
+left_hip_pitch,169.43784141540527,165.0,208.64,False,manual,4.437841415405273,-39.20215858459471,False,5,summary.json[left_hip_pitch] 2026-12-04T06:12:34+09:00 <- 20261204_060619_left_hip_pitch.json
+left_hip_roll,102.21231365203857,100.0,,False,motor,2.212313652038574,,True,3,summary.json[left_hip_roll] 2026-12-04T18:25:57+09:00 <- 20261204_182313_left_hip_roll.json
+left_hip_yaw,90.66872501373291,90.0,,False,motor,0.6687250137329102,,True,3,summary.json[left_hip_yaw] 2026-12-04T05:58:52+09:00 <- 20261204_055445_left_hip_yaw.json
+right_ankle_pitch,92.52429401874542,90.0,90.0,False,motor,2.5242940187454224,2.5242940187454224,True,3,summary.json[right_ankle_pitch] 2026-12-04T06:50:59+09:00 <- 20261204_064803_right_ankle_pitch.json
+right_ankle_roll,34.32438039779663,30.0,30.0,True,motor,4.324380397796631,4.324380397796631,False,3,summary.json[right_ankle_roll] 2026-12-04T07:13:59+09:00 <- 20261204_071221_right_ankle_roll.json
+right_hip_pitch,169.83561350169933,165.0,208.66000000000003,False,manual,4.835613501699328,-38.8243864983007,False,5,summary.json[right_hip_pitch] 2026-12-04T07:52:58+09:00 <- 20261204_074500_right_hip_pitch.json
+right_hip_roll,103.05841827392578,100.0,,True,motor,3.0584182739257812,,False,3,summary.json[right_hip_roll] 2026-12-04T07:24:22+09:00 <- 20261204_072010_right_hip_roll.json
+right_hip_yaw,90.82363510131836,90.0,,True,motor,0.8236351013183594,,True,3,summary.json[right_hip_yaw] 2026-12-04T07:33:44+09:00 <- 20261204_072933_right_hip_yaw.json

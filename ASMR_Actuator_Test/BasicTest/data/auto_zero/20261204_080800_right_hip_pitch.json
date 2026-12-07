@@ -1,0 +1,57 @@
+{
+ "joint": "right_hip_pitch",
+ "node": 6,
+ "stop_side": "hi",
+ "stop_deg_model": 56.25,
+ "use": "free_turn",
+ "press_deg_correction": 0.0,
+ "enc_ref": 0.5713680982589722,
+ "trials": [
+  {
+   "coarse_turn": -1.75961014471556,
+   "fine_turn": -1.75961014471556,
+   "free_turn": -1.75961014471556,
+   "coarse_iq": null,
+   "fine_iq": null,
+   "coarse_err_deg": 0.0,
+   "fine_err_deg": 0.0,
+   "other_turn": 5.312266500372636,
+   "other_iq": null
+  },
+  {
+   "coarse_turn": -1.799516144551729,
+   "fine_turn": -1.799516144551729,
+   "free_turn": -1.799516144551729,
+   "coarse_iq": null,
+   "fine_iq": null,
+   "coarse_err_deg": 0.0,
+   "fine_err_deg": 0.0,
+   "other_turn": 5.3167878201133325,
+   "other_iq": null
+  },
+  {
+   "coarse_turn": -1.7580194159557945,
+   "fine_turn": -1.7580194159557945,
+   "free_turn": -1.7580194159557945,
+   "coarse_iq": null,
+   "fine_iq": null,
+   "coarse_err_deg": 0.0,
+   "fine_err_deg": 0.0,
+   "other_turn": 5.283251662003367,
+   "other_iq": null
+  }
+ ],
+ "std_deg": 0.5642976002140229,
+ "fine_std_deg": 0.5642976002140229,
+ "mean_coarse_minus_fine_deg": 0.0,
+ "mean_press_deg": 0.0,
+ "stop_deg_used": 56.25,
+ "span_deg": 169.83561350169933,
+ "model_span_deg": 165.0,
+ "mesh_span_deg": 208.66000000000003,
+ "span_ok": false,
+ "closest": null,
+ "old_enc_ref": 0.681074,
+ "diff_to_saved_deg": -2.632941641784667,
+ "manual": true
+}
