@@ -33,6 +33,8 @@ MODEL = Path(os.environ.get("FIRE_MODEL", HERE / ("models/fire_yolo11n_416x320_i
 CALIB = HERE / "camera_b0201.json"
 CONF = 0.28  # best F1 score on the real validation images. aim/ then keeps only boxes from its min_conf (0.3 for F2)
 NMS_IOU = 0.5  # boxes that overlap more than this with a better box are removed
+SPOTS = 3  # bright spots that FireDetector(spots=...) also looks at, each in a 4x zoom (a candle flame is 3-4 px at 1.5 m)
+SPOT_ZOOM = 4
 PAD = 114  # grey letterbox border, as in training
 
 
@@ -62,6 +64,31 @@ def nms(boxes, scores, iou):
         inter = np.clip(xx1 - xx0, 0, None) * np.clip(yy1 - yy0, 0, None)
         order = rest[inter / (area[i] + area[rest] - inter + 1e-9) <= iou]
     return np.array(keep, dtype=int)
+
+
+def _box_mean(a, r):
+    """Mean of a over a (2r+1) x (2r+1) window at each pixel (edges repeated)."""
+    c = np.pad(np.pad(a, r, mode="edge").cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    k, (h, w) = 2 * r + 1, a.shape
+    return (c[k:k + h, k:k + w] - c[:h, k:k + w] - c[k:k + h, :w] + c[:h, :w]) / k**2
+
+
+def bright_spots(rgb, n=SPOTS, min_level=150, min_contrast=40, gap=48):
+    """Centres (x, y) of up to n small bright spots, brightest contrast first: the places where a far flame can be.
+    A spot is brighter than its 42 px surroundings and covers a small part of them (a window or a white wall does not)."""
+    v = rgb[::2, ::2].max(2).astype(np.float32)  # half size: fast on the board, a flame still has 2 px or more
+    core, ring = _box_mean(v, 1), _box_mean(v, 10)
+    score = np.where(core >= min_level, core - ring, 0)
+    (h, w), g, spots = v.shape, gap // 4, []
+    for _ in range(8 * n):
+        y, x = divmod(int(score.argmax()), w)
+        if score[y, x] < min_contrast or len(spots) == n:
+            break
+        win = v[max(0, y - 10):y + 11, max(0, x - 10):x + 11]
+        if (win >= core[y, x] - min_contrast).mean() < 0.3:
+            spots.append((2 * x + 1, 2 * y + 1))
+        score[max(0, y - g):y + g + 1, max(0, x - g):x + g + 1] = 0
+    return spots
 
 
 def decode(outputs, conf, iou, max_det=100):
@@ -99,8 +126,8 @@ def undistort(pts, c, iters=3):
 
 
 class FireDetector:
-    def __init__(self, model=MODEL, conf=CONF, threads=4, camera="rgb", calib=CALIB):
-        self.conf, self.camera = conf, camera
+    def __init__(self, model=MODEL, conf=CONF, threads=4, camera="rgb", calib=CALIB, spots=0):
+        self.conf, self.camera, self.spots, self.windows = conf, camera, spots, []
         self.calib = json.loads(Path(calib).read_text()) if calib and Path(calib).exists() else None
         if str(model).endswith(".rknn"):  # robot board: the NPU, through rknn-toolkit-lite2
             from rknnlite.api import RKNNLite
@@ -124,8 +151,28 @@ class FireDetector:
             return self.rknn.inference(inputs=[np.round(x[0].transpose(1, 2, 0) * 255).astype(np.uint8)[None]])
         return self.sess.run(None, {self.input: x})
 
-    def boxes(self, rgb, conf=None):
-        """Boxes (N x 4, x0 y0 x1 y1, image pixels) and scores, best first."""
+    def boxes(self, rgb, conf=None, spots=None):
+        """Boxes (N x 4, x0 y0 x1 y1, image pixels) and scores, best first.
+        With spots (default self.spots), the detector also looks at each bright spot in a 4x zoom; self.windows keeps those areas."""
+        n = self.spots if spots is None else spots
+        b, sc = self._boxes(rgb, conf)
+        self.windows = []
+        if not n:
+            return b, sc
+        h, w = rgb.shape[:2]
+        cw, ch = w // SPOT_ZOOM, h // SPOT_ZOOM
+        bs, ss = [b], [sc]
+        for x, y in bright_spots(rgb, n):
+            x0, y0 = int(np.clip(x - cw // 2, 0, w - cw)), int(np.clip(y - ch // 2, 0, h - ch))
+            self.windows.append((x0, y0, x0 + cw, y0 + ch))
+            bb, s2 = self._boxes(rgb[y0:y0 + ch, x0:x0 + cw], conf)  # the letterbox enlarges the crop 2.6x to 416 x 320
+            bs.append(bb + [x0, y0, x0, y0])
+            ss.append(s2)
+        b, sc = np.concatenate(bs), np.concatenate(ss)
+        k = nms(b, sc, NMS_IOU)
+        return b[k], sc[k]
+
+    def _boxes(self, rgb, conf=None):
         x, s, (px, py) = letterbox(rgb, self.w, self.h)
         b, sc = decode(self.run(x), self.conf if conf is None else conf, NMS_IOU)
         b = (b - [px, py, px, py]) / s

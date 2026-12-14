@@ -17,6 +17,7 @@ All ports, devices, pins, ids and limits are in one file: `config.toml`. The por
 | `config.toml`, `robot_config.py`: one config file for all programs | built, tested in simulation |
 | `launch.py`: start order, heartbeats, safe stop, logs | built, tested in simulation |
 | `pump.py`: pump on/off line, spray time limit, keepalive watchdog, e-stop input | built, tested in simulation (mock pin) |
+| `panel.py`: camera image with fire boxes and pump on/off in a web browser, model, zoom (centre or bright spots) and exposure choice, 10 s detection records. `panel_mac/` starts it from a Mac with one double-click | measured on board (camera, NPU, 1 Dec). Pump with water: planned |
 | `camera_node.py`: camera, folder or video frames, detector, frame messages | built. Synthetic, folder and video sources: tested in simulation. Real camera: planned |
 | `fake_world.py`: fake fires and the synthetic camera of `--sim` | built, tested in simulation |
 | `bench.py`: tests for the first hardware days | built, tested in simulation (`--mock`) |

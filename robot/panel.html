@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOBANG test panel</title>
+<style>
+  :root {
+    --bg: #0d0d0c; --raise: #141413; --line: #262624; --line-2: #34332f;
+    --text: #ebe8e1; --dim: #8b887f; --faint: #5b5952;
+    --hot: #ff5a36; --amber: #e8a33d; --ok: #8fbf7a;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.45 -apple-system, "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .label { font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+  header { height: 49px; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  header b { font-weight: 600; letter-spacing: .02em; }
+  header .sep { color: var(--faint); }
+  header .right { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--dim); font: 12px var(--mono); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  body.lost .dot { background: var(--amber); }
+  #link { display: none; padding: 10px 24px; background: var(--amber); color: #111; font-weight: 600; }
+  body.lost #link { display: block; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: calc(100vh - 49px); }
+  .view { padding: 24px; overflow: auto; }
+  aside { border-left: 1px solid var(--line); overflow: auto; }
+
+  /* camera */
+  .frame { position: relative; background: #000; border: 1px solid var(--line); max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
+  #cam { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+  .tag { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 100px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+         padding: 4px 7px; background: rgba(0,0,0,.6); font: 11px var(--mono); letter-spacing: .06em; color: var(--text); }
+  .cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: rgba(255,255,255,.55); }
+  .cross::before { left: 10px; top: 0; width: 1px; height: 22px; }
+  .cross::after { top: 10px; left: 0; height: 1px; width: 22px; }
+  .area { position: absolute; left: 50%; top: 50%; border: 1px dashed rgba(255,255,255,.35); transform: translate(-50%, -50%); pointer-events: none; }
+  .area span { position: absolute; top: 3px; left: 5px; font: 10px var(--mono); color: rgba(255,255,255,.6); }
+  .a2 { width: 50%; height: 50%; } .a4 { width: 25%; height: 25%; }
+  body.zoomed .area { display: none; }
+  #rec-badge { display: none; position: absolute; top: 10px; right: 10px; padding: 4px 8px; background: var(--hot); color: #111; font: 600 11px var(--mono); letter-spacing: .08em; }
+  body.recording #rec-badge { display: block; }
+  .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-top: 16px; max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
+  .toolbar .seg { margin: 0; }
+  .toolbar .seg button { padding: 10px 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; color: var(--dim); font-size: 12px; max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid; vertical-align: -1px; }
+  .legend a, .head a { margin-left: auto; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line-2); }
+  .legend a:hover, .head a:hover { border-color: var(--text); }
+
+  /* results */
+  .results { margin-top: 32px; }
+  .head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 10px; }
+  .head a { font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 0 10px 8px 0; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+  td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  td.lab { white-space: normal; color: var(--text); }
+  td.d { color: var(--dim); }
+  .pct { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .pct b { display: inline-block; width: 46px; height: 4px; background: var(--line-2); position: relative; }
+  .pct b i { position: absolute; inset: 0 auto 0 0; background: var(--text); }
+  .pct.hi b i { background: var(--hot); }
+  .empty { color: var(--faint); padding: 14px 0; font-size: 12px; }
+
+  /* side panel */
+  section { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+  section > .label { margin-bottom: 14px; display: flex; justify-content: space-between; gap: 12px; }
+  .big { display: flex; align-items: baseline; gap: 10px; }
+  #recent { font: 600 44px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #recent small { font-size: 22px; color: var(--dim); margin-left: 2px; }
+  .big span { color: var(--dim); font-size: 12px; }
+  .bar { height: 2px; margin: 14px 0 16px; background: var(--line); }
+  .bar div { height: 100%; width: 0; background: var(--text); transition: width .25s linear; }
+  #fire { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; color: var(--dim); }
+  #fire::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+  #fire.seen { color: var(--text); } #fire.seen::before { background: var(--amber); }
+  #fire.yes { color: var(--hot); } #fire.yes::before { background: var(--hot); box-shadow: 0 0 0 4px rgba(255,90,54,.18); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0 0; font-size: 12px; }
+  dt { color: var(--dim); } dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  .field { display: block; margin-bottom: 12px; }
+  .field > span { display: block; color: var(--dim); font-size: 12px; margin-bottom: 6px; }
+  input { width: 100%; font: 14px var(--mono); color: var(--text); background: var(--raise); border: 1px solid var(--line-2); border-radius: 2px; padding: 10px 12px; }
+  input:focus { outline: none; border-color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { padding: 6px 9px; font: 12px var(--mono); letter-spacing: 0; text-transform: none; color: var(--dim); }
+  .chips button.sel { color: var(--text); border-color: var(--text); }
+
+  button { font: 600 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 16px 12px; border-radius: 2px; cursor: pointer;
+           background: transparent; color: var(--text); border: 1px solid var(--line-2); transition: background .12s, border-color .12s, color .12s; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button:disabled { opacity: .4; cursor: default; }
+  #rec { width: 100%; position: relative; overflow: hidden; background: var(--text); color: #111; border-color: var(--text); }
+  #rec:hover:not(:disabled) { background: #fff; }
+  #rec .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hot); opacity: .9; }
+  #rec span { position: relative; }
+  body.recording #rec { background: var(--raise); color: var(--text); border-color: var(--hot); opacity: 1; }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-2); border-radius: 2px; margin-bottom: 6px; }
+  .seg button { border: 0; border-radius: 0; padding: 11px 6px; color: var(--dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .seg button + button { border-left: 1px solid var(--line-2); }
+  .seg button.sel { background: var(--text); color: #111; }
+  .hint { margin: 0 0 16px; color: var(--faint); font-size: 12px; }
+  .hint:last-child { margin-bottom: 0; }
+  .sub { color: var(--dim); font-size: 12px; margin: 0 0 6px; }
+
+  #pump { font: 600 32px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--faint); }
+  #pump.on { color: var(--hot); }
+  #pump small { font-size: 18px; color: var(--dim); margin-left: 4px; }
+  #pumpbar div { background: var(--hot); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #btn-on { border-color: var(--hot); color: var(--hot); }
+  #btn-on:hover { background: var(--hot); color: #111; }
+  #btn-off { background: var(--text); color: #111; border-color: var(--text); }
+  #btn-off:hover { background: #fff; }
+  #nopin { display: none; margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--amber); color: var(--amber); font-size: 13px; }
+  .note { margin: 14px 0 0; color: var(--dim); font-size: 12px; }
+
+  ul { list-style: none; margin: 0; padding: 0; font: 12px/1.7 var(--mono); color: var(--dim); }
+  ul li { overflow-wrap: anywhere; }
+  ul li:first-child { color: var(--text); }
+
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; height: auto; }
+    .view { padding: 16px; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    section, header { padding-left: 16px; padding-right: 16px; }
+    .frame, .legend, .toolbar { max-width: none; }
+    .toolbar { grid-template-columns: 1fr; }
+    .results { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <b>SOBANG</b><span class="sep">/</span><span>Test panel</span>
+  <div class="right"><span class="dot"></span><span id="linktext">linked</span></div>
+</header>
+<div id="link">No answer from the robot. The pump switches off by itself.</div>
+<main>
+  <div class="view">
+    <div class="frame">
+      <img id="cam" src="/stream" alt="Robot camera with the fire boxes">
+      <div class="area a2"><span>2×</span></div>
+      <div class="area a4"><span>4×</span></div>
+      <div class="cross"></div>
+      <span class="tag" id="src">CAMERA</span>
+      <span id="rec-badge">● REC</span>
+    </div>
+    <div class="toolbar">
+      <div class="grp" title="robot: the model on the robot now. p2bench: best on small flames in the screen bench."><p class="sub">Model</p><div class="seg" id="models"></div></div>
+      <div class="grp" title="1×, 2×, 4×: the detector sees only the centre of the image, enlarged (dashed areas). Spots 4×: the full image, plus a 4× zoom on the 3 brightest small spots (grey boxes). Use Spots for far candles."><p class="sub">Zoom</p><div class="seg" id="zooms"></div></div>
+      <div class="grp" title="Auto for LED candles and paper. 1 ms for real flames, 0.3 ms if the flame is all white at 1 ms."><p class="sub">Exposure</p><div class="seg" id="exps"></div></div>
+    </div>
+    <div class="legend">
+      <span><i style="border-color:#0f0"></i>Box the robot uses (conf ≥ <span id="minconf" class="num"></span>)</span>
+      <span><i style="border-color:#ffaa00"></i>Weaker box</span>
+      <a href="/snapshot.jpg">Save image ↓</a>
+    </div>
+
+    <div class="results">
+      <div class="head"><span class="label">Records</span><a href="/trials.csv">Download table (CSV) ↓</a></div>
+      <table>
+        <thead><tr>
+          <th class="n">#</th><th>Time</th><th>Label</th><th class="n">Dist. m</th><th>Model</th><th class="n">Zoom</th><th>Exp.</th>
+          <th class="n">Found</th><th class="n">Confirmed</th><th class="n">Weak box</th><th class="n">Conf.</th><th class="n">Width px</th>
+        </tr></thead>
+        <tbody id="trials"></tbody>
+      </table>
+      <div class="empty" id="noTrials">No record yet. Set the label and the distance, then press Record.</div>
+    </div>
+  </div>
+
+  <aside>
+    <section>
+      <div class="label"><span>Detection now</span><span>last 30 images</span></div>
+      <div class="big"><div id="recent">0<small>%</small></div><span>of images with a fire box</span></div>
+      <div class="bar"><div id="recentbar"></div></div>
+      <div id="fire">No fire</div>
+      <dl>
+        <dt>Best confidence</dt><dd id="best">–</dd>
+        <dt>Flame width (camera px)</dt><dd id="width">–</dd>
+        <dt>Frame rate</dt><dd id="fps">–</dd>
+      </dl>
+      <p class="hint" style="margin-top:12px">Fire confirmed: <span id="confirm"></span>, as on the robot.</p>
+    </section>
+
+    <section>
+      <div class="label"><span>Record</span><span id="trial-s"></span></div>
+      <form id="trialform" autocomplete="off">
+        <label class="field"><span>What is in front of the camera</span><input id="label" value="LED candle" maxlength="40"></label>
+        <label class="field"><span>Distance from the camera (m)</span><input id="dist" inputmode="decimal" placeholder="for example 1.5">
+          <div class="chips" id="chips"></div>
+        </label>
+        <button id="rec" type="submit"><div class="fill" id="recfill"></div><span id="rectext">Record</span></button>
+      </form>
+      <p class="note">The record keeps the raw images (no zoom, no boxes) on the robot, so we can test other models later.</p>
+    </section>
+
+    <section>
+      <div class="label"><span>Pump</span><span>max <span id="maxs" class="num"></span> s</span></div>
+      <div id="pump">OFF</div>
+      <div class="bar" id="pumpbar"><div id="bar"></div></div>
+      <div class="btns"><button id="btn-on" type="button">Pump on</button><button id="btn-off" type="button">Pump off</button></div>
+      <div id="nopin">The pump pin is not connected. The buttons do nothing. See the events below.</div>
+      <p class="note">Any key outside the text fields switches the pump off. It also stops at the time limit, and when this page stops (closed tab, lost Wi-Fi). Pin <span id="pin" class="num"></span>.</p>
+    </section>
+
+    <section>
+      <div class="label"><span>Events</span></div>
+      <ul id="events"></ul>
+    </section>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const post = (p, body) => fetch(p, { method: "POST", body: body && JSON.stringify(body), headers: body ? { "Content-Type": "application/json" } : {} })
+  .then(r => r.ok ? r.json() : r.text().then(t => { throw new Error(t); })).then(show);
+const zoomName = z => z === "spots" ? "Spots 4×" : `${z}×`;
+const EXP = { auto: "Auto", "0.3ms": "0.3 ms", "1ms": "1 ms", "3ms": "3 ms" };
+let S = null;
+
+$("btn-on").onclick = () => post("/pump/on").catch(() => {});
+$("btn-off").onclick = () => post("/pump/off").catch(() => {});
+document.addEventListener("keydown", e => { if (!e.target.matches("input")) post("/pump/off").catch(() => {}); });
+
+["0.5", "1", "1.5", "2", "2.5", "3", "4"].forEach(d => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = d; b.onclick = () => { $("dist").value = d; marks(); };
+  $("chips").appendChild(b);
+});
+const marks = () => document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("sel", b.textContent === $("dist").value.trim()));
+$("dist").oninput = marks;
+$("trialform").onsubmit = e => {
+  e.preventDefault();
+  if (S && S.recording) return;
+  post("/trial", { label: $("label").value, distance: $("dist").value })
+    .catch(err => alert("Distance: write a number in metres, for example 1.5"));
+};
+
+function seg(el, items, current, labelOf, url, locked) {
+  if (el.dataset.items !== items.join()) {
+    el.innerHTML = "";
+    items.forEach(v => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.v = v; b.textContent = labelOf(v);
+      b.onclick = () => post(url + v).catch(() => {});
+      el.appendChild(b);
+    });
+    el.dataset.items = items.join();
+  }
+  el.querySelectorAll("button").forEach(b => { b.classList.toggle("sel", b.dataset.v === String(current)); b.disabled = locked; });
+}
+
+function pct(v) {
+  return `<span class="pct${v >= 50 ? " hi" : ""}">${v} %<b><i style="width:${v}%"></i></b></span>`;
+}
+
+function show(s) {
+  S = s;
+  document.body.classList.remove("lost");
+  $("linktext").textContent = "linked";
+  const rec = s.recording;
+  document.body.classList.toggle("recording", !!rec);
+  document.body.classList.toggle("zoomed", s.zoom !== 1);
+
+  $("recent").innerHTML = `${s.recent_pct}<small>%</small>`;
+  $("recentbar").style.width = s.recent_pct + "%";
+  $("fire").textContent = s.confirmed ? "Fire confirmed" : (s.boxes ? "Box seen, not confirmed" : "No fire");
+  $("fire").className = s.confirmed ? "yes" : (s.boxes ? "seen" : "");
+  $("best").textContent = s.best ?? "–";
+  $("width").textContent = s.width_px === null ? "–" : `${s.width_px} px`;
+  $("fps").textContent = `${s.fps} /s`;
+  $("confirm").textContent = s.confirm;
+  $("minconf").textContent = s.min_conf;
+  $("src").textContent = `${s.source.split("/").pop()} · ${s.model} · zoom ${zoomName(s.zoom)} · exp ${EXP[s.exposure] || s.exposure}`;
+
+  $("trial-s").textContent = `${s.trial_s} s`;
+  $("rec").disabled = !!rec;
+  $("rectext").textContent = rec ? `Recording ${rec.n} · ${rec.left.toFixed(1)} s` : `Record ${s.trial_s} s`;
+  $("recfill").style.width = rec ? `${100 * (1 - rec.left / s.trial_s)}%` : "0";
+
+  seg($("models"), s.models, s.model, v => v, "/model/", !!rec);
+  seg($("zooms"), s.zooms, s.zoom, zoomName, "/zoom/", !!rec);
+  seg($("exps"), s.exposures, s.exposure, v => EXP[v] || v, "/exposure/", !!rec);
+
+  $("pump").innerHTML = s.pump_on ? `ON ${s.on_s.toFixed(1)}<small>s</small>` : "OFF";
+  $("pump").className = s.pump_on ? "on" : "";
+  $("bar").style.width = s.pump_on ? Math.min(100, 100 * s.on_s / s.max_spray_s) + "%" : "0";
+  $("maxs").textContent = s.max_spray_s;
+  $("pin").textContent = s.pump_pin;
+  $("nopin").style.display = s.pump_pin.startsWith("NOT") ? "block" : "none";
+
+  $("noTrials").style.display = s.trials.length ? "none" : "block";
+  const html = s.trials.map(t => `<tr>
+    <td class="n d">${t.n}</td><td class="d num">${t.time}</td><td class="lab">${esc(t.label)}</td><td class="n">${t.distance_m || "–"}</td>
+    <td>${esc(t.model)}</td><td class="n">${zoomName(t.zoom)}</td><td class="d">${EXP[t.exposure] || esc(t.exposure)}</td>
+    <td class="n">${pct(t.found_pct)}</td><td class="n">${t.confirmed_pct} %</td><td class="n">${t.weak_pct} %</td>
+    <td class="n">${t.conf_median === "" ? "–" : t.conf_median}</td><td class="n">${t.width_px_median === "" ? "–" : t.width_px_median}</td></tr>`).join("");
+  if ($("trials").dataset.html !== html) { $("trials").innerHTML = html; $("trials").dataset.html = html; }
+  $("events").innerHTML = s.events.map(e => `<li>${esc(e)}</li>`).join("");
+}
+// 4 requests per second: they show the state and keep the pump alive (the robot stops it 1 s after the last one)
+setInterval(() => fetch("/state").then(r => r.json()).then(show).catch(() => {
+  document.body.classList.add("lost");
+  $("linktext").textContent = "no link";
+}), 250);
+</script>
+</body>
+</html>
