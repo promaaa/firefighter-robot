@@ -57,6 +57,15 @@ def test_detect_output(tmp_path):
 CALIB = dict(width=640, height=480, fx=300.0, fy=301.0, cx=322.0, cy=238.0, dist=[-0.30, 0.10, 0.001, -0.0005, -0.015])
 
 
+def test_bright_spots_find_candles_not_windows():
+    rgb = np.full((480, 640, 3), 60, np.uint8)
+    rgb[:150, 250:450] = 255  # a bright window: large, not a spot
+    rgb[340:346, 230:236] = 250  # two candle flames, 6 px
+    rgb[338:344, 350:356] = 240
+    assert sorted(detector.bright_spots(rgb, 3)) == [(233, 343), (353, 341)]
+    assert detector.bright_spots(np.full((480, 640, 3), 60, np.uint8), 3) == []
+
+
 def test_undistort_round_trip():
     """Distort ideal pixels with OpenCV's lens model, then undistort() must give them back."""
     K = np.array([[CALIB["fx"], 0, CALIB["cx"]], [0, CALIB["fy"], CALIB["cy"]], [0, 0, 1]])
