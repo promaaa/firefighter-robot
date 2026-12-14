@@ -244,10 +244,29 @@ class MockImu:
 
 def imu(a, ask):
     from scipy.spatial.transform import Rotation
-    port, baud = CONF["imu"]["port"], CONF["imu"]["baud"]
+    imu_cfg = CONF["imu"]
+    kind = imu_cfg.get("kind", "bmi088")
     if a.mock:
         dev = MockImu()
+    elif kind == "bmi088":
+        from bmi088 import Bmi088Imu
+        dev = Bmi088Imu(
+            bus=int(imu_cfg.get("bus", 3)),
+            axes=tuple(imu_cfg.get("axes", ("+x", "+y", "+z"))),
+            rate_hz=float(imu_cfg.get("rate_hz", 400.0)),
+            calibration_s=float(imu_cfg.get("calibration_s", 2.0)),
+            kp=float(imu_cfg.get("kp", 2.0)),
+            ki=float(imu_cfg.get("ki", 0.02)),
+            accel_gate=float(imu_cfg.get("accel_gate", 0.3)),
+        )
+        dev.run_forever()
+        if not dev.is_calibrated.wait(timeout=10.0):
+            dev.stop()
+            report("FAIL", "BMI088 calibration timed out", "Check I2C bus and sensor addresses")
+            return
+        report("PASS", f"BMI088 calibrated on bus {imu_cfg.get('bus', 3)}")
     else:
+        port, baud = imu_cfg["port"], imu_cfg["baud"]
         n = imu_frames(port, baud, 2.0)
         report("PASS" if n > 300 else "FAIL", f"IMU rate {n / 2:.0f} Hz on {port} at {baud} baud (expected 200 Hz)",
                "" if n > 300 else "Run once: uv run python legs/imu.py --setup (200 Hz, 230400 baud)")
@@ -258,7 +277,10 @@ def imu(a, ask):
     def gravity(seconds=0.5):
         gs, ws, end = [], [], time.monotonic() + seconds
         while time.monotonic() < end:
-            q, w = dev.read()
+            if hasattr(dev, "read"):
+                q, w = dev.read()
+            else:
+                q, w = dev.quaternion.copy(), np.deg2rad(dev.angular_velocity)
             gs.append(Rotation.from_quat(q, scalar_first=True).inv().apply([0, 0, -1.0]))
             ws.append(w)
             time.sleep(0.01)

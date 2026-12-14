@@ -123,7 +123,7 @@ sim_real_robot:
   armature_5010:
   - 0.0056
   - 0.014
-mjcf_path: source/robot_models/data/robots/asmr2026/asmr2026_humanoid_v1/mjcf/scene.xml
+mjcf_path: source/berkeley_humanoid_lite_assets/data/robots/asmr2026/asmr2026_humanoid_v1/mjcf/scene.xml
 sim_payload: null
 sim_body_masses:
   base: 5.36485
@@ -139,11 +139,6 @@ sim_body_masses:
   leg_right_ankle_pitch: 0.16015
   leg_left_ankle_roll: 0.57774
   leg_right_ankle_roll: 0.57667
-sim_body_coms:
-  base:
-  - -0.007
-  - -0.001
-  - 0.7398
 joint_friction:
   coulomb:
   - 0.36
@@ -188,3 +183,6 @@ joint_friction:
   load_linear: 0.0125
   load_quadratic: 0.016
 torque_clamp_nm: 12.0
+# first raw action at the standing pose (command 0, upright, still), onnxruntime 1.22.1; checked by
+# source/berkeley_humanoid_lite_lowlevel/scripts/test_real_walk_policy.py
+reference_first_action: [0.01402, 0.01829, -0.24937, 0.4722, 0.11751, 0.09636, -0.04687, 0.00821, 0.05554, -0.33722, -0.01054, -0.05439]

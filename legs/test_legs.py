@@ -5,6 +5,7 @@
 import can
 import numpy as np
 from pytest import approx
+from pathlib import Path
 
 import imu
 import odrive_can as oc
@@ -89,7 +90,7 @@ def test_zeroing_11_and_13_degrees():
 def test_fake_policy_run_stays_up():
     import run_policy
     from fake_bus import FakeRobot
-    sim = FakeRobot()
+    sim = FakeRobot(torque_limit=22.57)
     buses = sim.buses()
     try:
         robot = rb.Robot(buses, calib=None)
@@ -97,7 +98,8 @@ def test_fake_policy_run_stays_up():
         robot.calibrate(robot.turns(), rb.ZERO_POSE)
         robot.zero()
         assert robot.read()[0] == approx(np.zeros(12), abs=1e-4)
-        reason = run_policy.run(robot, sim.imu, sim.ready, seconds=6.0, cmd=(0.0, 0.0, 0.0), log=lambda *a: None)
+        reason = run_policy.run(robot, sim.imu, sim.ready, seconds=6.0, cmd=(0.0, 0.0, 0.0),
+                                log=lambda *a: None, sim=True)
         assert reason == "time"
         assert sim.min_height > 0.5, f"torso (IMU) height fell to {sim.min_height:.2f} m"
         robot.idle()
@@ -150,3 +152,74 @@ def test_configured_policy_loads():
     """The policy named in robot/config.toml ([legs] policy) loads, has 45 observations and 12 actions."""
     import run_policy
     run_policy.check_policy()
+
+
+def test_sobang_policy_contract_clips_command_and_previous_action():
+    """The selected policy uses SOBANG command limits and stores the clipped previous action."""
+    import policy_runtime
+    import run_policy
+
+    policy = policy_runtime.RealWalkPolicy(run_policy.POLICY_DIR)
+
+    class FakeSession:
+        def run(self, _unused, _inputs):
+            return [np.array([[30.0, -30.0] + [0.0] * 10], dtype=np.float32)]
+
+    policy.session = FakeSession()
+    policy.reset()
+    gravity = policy_runtime.projected_gravity(np.array([1.0, 0.0, 0.0, 0.0], np.float32))
+    policy.step([1.0, -1.0, 2.0], np.zeros(3), gravity,
+                policy.standing_pose, np.zeros(12))
+    assert policy.observation_buffer[0, :3] == approx([0.5, -0.25, 1.0])
+    assert policy.prev_actions[:2] == approx([20.0, -20.0])
+    policy.observation_buffer[0] = policy.observation(
+        [0.0, 0.0, 0.0], np.zeros(3), gravity,
+        policy.standing_pose, np.zeros(12))
+    assert policy.observation_buffer[0, -12:] == approx(policy.prev_actions)
+
+
+def test_fake_target_clamp_formula():
+    """The fake robot applies the 12 N m target clamp; real hardware does not."""
+    import policy_runtime
+
+    target = np.array([0.5])
+    sent = policy_runtime.clamp_targets(
+        target, np.zeros(1), np.zeros(1), np.array([100.0]), np.array([8.0]), 12.0)
+    assert sent == approx([0.12])
+
+
+def test_switching_walk_policy_modes():
+    """The latest walk + stop/stand/turn pair uses the SOBANG switch rule."""
+    import policy_runtime
+    import run_policy
+
+    root = Path(__file__).resolve().parents[1]
+    policy = policy_runtime.SwitchingWalkPolicy(
+        run_policy.POLICY_DIR, root / "policies" / "real_clamp12_stopturn")
+    policy.reset()
+    assert policy.mode == "turn"
+    gravity = policy_runtime.projected_gravity(np.array([1.0, 0.0, 0.0, 0.0], np.float32))
+    policy.step([0.2, 0.0, 0.0], np.zeros(3), gravity,
+                policy.standing_pose, np.zeros(12))
+    assert policy.mode == "walk"
+    policy.step([0.0, 0.0, 0.1], np.zeros(3), gravity,
+                policy.standing_pose, np.zeros(12))
+    assert policy.mode == "turn"
+
+
+def test_latest_policy_pair_is_configured():
+    """The default walking and stop/stand/turn policies are the latest SOBANG pair."""
+    import run_policy
+    from robot_config import CONF
+
+    assert CONF["legs"]["policy"] == "real_clamp12_viblift"
+    assert CONF["legs"]["turn_policy"] == "real_clamp12_stopturn"
+    assert run_policy.POLICY_DIR.name == "real_clamp12_viblift"
+
+
+def test_bmi088_axes_to_matrix():
+    """The BMI088 driver uses the SOBANG signed-axis rotation."""
+    from bmi088 import axes_to_matrix
+
+    assert np.allclose(axes_to_matrix(("+y", "-x", "+z")),
+                       [[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])

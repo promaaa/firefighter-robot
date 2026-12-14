@@ -133,12 +133,12 @@ def ticks(hz):
         yield k
 
 
-def open_buses(fake=False):
+def open_buses(fake=False, torque_limit=TORQUE_LIMIT):
     """The two CAN buses, real (SocketCAN) or fake. Returns (buses, FakeRobot or None)."""
     if not fake:
         return [oc.Bus(c) for c in CHANNELS], None
     from fake_bus import FakeRobot
-    sim = FakeRobot()
+    sim = FakeRobot(torque_limit=torque_limit)
     return sim.buses(), sim
 
 
@@ -301,12 +301,12 @@ class Robot:
                 out.append(f"{NAMES[i]}: {q[i]:+.2f} rad is beyond its limits. Wrong zero?")
         return out
 
-    def move_to(self, target, seconds=2.0, until=lambda: True):
+    def move_to(self, target, seconds=2.0, until=lambda: True, rate=RATE):
         """Ramp from the current pose to target in `seconds`, then hold until until() is True.
         Return the list of faults, or [] when until() is True."""
         q0, _ = self.read()
-        n = max(1, round(seconds * RATE))
-        for k in ticks(RATE):
+        n = max(1, round(seconds * rate))
+        for k in ticks(rate):
             q, _ = self.read()
             if f := self.faults(q):
                 return f

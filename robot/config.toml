@@ -73,7 +73,8 @@ start_kick_vx = 0.45  # m/s: from a stand, send at least this for start_kick_s, 
 start_kick_s = 0.5    # s. 0 = no kick. Fake legs: 0.25 m/s from a stand moved 0.02 m in 9.5 s, with the kick 1.4 to 2.4 m.
 
 [legs]
-policy = "baseline"  # NAME of a folder in policies/ (policies/<name>/policy.onnx); empty = baseline. 45 observations, 12 joint actions
+policy = "real_clamp12_viblift"  # walking policy; 45 observations, 12 joint actions
+turn_policy = "real_clamp12_stopturn"  # stopping, standing and turning-in-place policy
 knee_max = 1.4    # rad, knee target limit. F3: at full knee range the foot touches the battery ends and the pod.
 max_run_s = 600   # the policy stops after this time, as a last limit for one mission
 
@@ -86,7 +87,16 @@ bitrate = 500000
 txqueuelen = 100                   # the default 10 frames is too short for 12 frames per cycle
 restart_ms = 100                   # restart the bus 100 ms after a bus-off error
 
-[imu]  # Hiwonder IM10A on a header UART (robot/README.md, header pins)
+[imu]  # BMI088 over I2C (SOBANG portable driver); IM10A remains available with kind = "im10a".
+kind = "bmi088"
+bus = 3
+axes = ["+x", "+y", "+z"]
+rate_hz = 400.0
+calibration_s = 2.0
+kp = 2.0
+ki = 0.02
+accel_gate = 0.3
+# Legacy IM10A settings (used only when kind = "im10a")
 port = "/dev/imu"              # udev symlink to the UART below
 uart = "ttyS4"                 # UART4_M1: IMU TX to pin 16 (RX), IMU RX to pin 18 (TX)
 overlay = "rk3568-uart4-m1"    # device tree overlay that switches the UART on. Pins 8 and 10: "ttyS2" and "rk3568-uart2-m0".

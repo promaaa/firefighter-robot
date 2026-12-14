@@ -74,7 +74,7 @@ CAN_USB=$(cfg can.usb) LEFT=$(cfg can.left_serial) RIGHT=$(cfg can.right_serial)
 read -r CAN_L CAN_R < <(cfg can.channels | tr -d '[]",' | xargs)
 BITRATE=$(cfg can.bitrate) TXQ=$(cfg can.txqueuelen) RESTART=$(cfg can.restart_ms)
 SERVO_USB=$(cfg actuator.servo_usb) CAM_USB=$(cfg camera.usb) CAM_DEV=$(cfg camera.device)
-IMU_UART=$(cfg imu.uart) IMU_OVERLAY=$(cfg imu.overlay)
+IMU_KIND=$(cfg imu.kind) IMU_UART=$(cfg imu.uart) IMU_OVERLAY=$(cfg imu.overlay)
 
 if [[ -z $RENDER ]]; then
   step "0. Check the computer"
@@ -84,7 +84,7 @@ if [[ -z $RENDER ]]; then
   command -v apt-get >/dev/null || { echo "  WARNING: no apt-get: only --dry-run makes sense here."; [[ $DRY == 1 ]] || exit 1; }
 
   step "1. System packages"
-  PKGS=(git curl build-essential ffmpeg v4l-utils can-utils gpiod picocom)
+  PKGS=(git curl build-essential ffmpeg v4l-utils can-utils gpiod i2c-tools picocom)
   missing=()
   for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
   if [[ ${#missing[@]} -gt 0 ]]; then
@@ -96,7 +96,8 @@ if [[ -z $RENDER ]]; then
 
   step "2. User groups (serial ports, camera, GPIO)"
   getent group gpio >/dev/null || run sudo groupadd --system gpio
-  for g in dialout video plugdev gpio; do
+  getent group i2c >/dev/null || run sudo groupadd --system i2c
+  for g in dialout video plugdev gpio i2c; do
     if id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx "$g"; then echo "  $USER_NAME is in $g"; else run sudo usermod -aG "$g" "$USER_NAME"; fi
   done
 
@@ -117,9 +118,16 @@ RULES="# Written by robot/setup/install.sh from robot/config.toml. Edit config.t
 SUBSYSTEM==\"gpio\", KERNEL==\"gpiochip*\", GROUP=\"gpio\", MODE=\"0660\"
 # Waveshare Bus Servo Adapter (A), CH343: /dev/servo
 SUBSYSTEM==\"tty\", ATTRS{idVendor}==\"${SERVO_USB%%:*}\", ATTRS{idProduct}==\"${SERVO_USB##*:}\", SYMLINK+=\"servo\", GROUP=\"dialout\", MODE=\"0660\"
-# IMU on the header UART: /dev/imu
+"
+if [[ $IMU_KIND == bmi088 ]]; then
+  RULES+="# BMI088 I2C device
+KERNEL==\"i2c-[0-9]*\", GROUP=\"i2c\", MODE=\"0660\"
+"
+else
+  RULES+="# Legacy IM10A on the header UART: /dev/imu
 SUBSYSTEM==\"tty\", KERNEL==\"$IMU_UART\", SYMLINK+=\"imu\", GROUP=\"dialout\", MODE=\"0660\"
 "
+fi
 if [[ -n $CAM_USB ]]; then
   RULES+="# Arducam B0201, capture node only (index 0): $CAM_DEV
 SUBSYSTEM==\"video4linux\", ATTRS{idVendor}==\"${CAM_USB%%:*}\", ATTRS{idProduct}==\"${CAM_USB##*:}\", ATTR{index}==\"0\", SYMLINK+=\"${CAM_DEV#/dev/}\", GROUP=\"video\", MODE=\"0660\"
@@ -160,7 +168,13 @@ ExecStart=ip link set %i txqueuelen $TXQ
 ExecStart=ip link set %i up
 ExecStop=ip link set %i down
 EOF
-put /etc/modules-load.d/robot-can.conf 644 <<< "gs_usb" || true
+put /etc/modules-load.d/robot-can.conf 644 <<'EOF' || true
+gs_usb
+i2c-dev
+EOF
+if [[ $IMU_KIND == bmi088 && -z $RENDER ]]; then
+  run sudo modprobe i2c-dev
+fi
 
 step "6. Robot software service (installed, NOT enabled: no autostart)"
 put /etc/systemd/system/robot@.service 644 <<EOF || true
@@ -199,20 +213,25 @@ fi
 run sudo systemctl daemon-reload
 run sudo systemd-tmpfiles --create /etc/tmpfiles.d/scaling_governor.conf
 
-step "8. IMU UART overlay: $IMU_OVERLAY (/dev/$IMU_UART)"
-if [[ -f /boot/dtbo/$IMU_OVERLAY.dtbo ]]; then
-  echo "  enabled: /boot/dtbo/$IMU_OVERLAY.dtbo"
-elif command -v rsetup >/dev/null || [[ $DRY == 1 ]]; then
-  run sudo rsetup enable_overlays "$IMU_OVERLAY.dtbo"
-  REBOOT=1
+if [[ $IMU_KIND == bmi088 ]]; then
+  step "8. BMI088 I2C (no UART overlay)"
+  echo "  use [imu] bus and axes in robot/config.toml"
 else
-  echo "  WARNING: no rsetup. Enable $IMU_OVERLAY by hand (robot/README.md)."
-fi
-if [[ $IMU_UART == ttyS2 ]] && grep -q 'console=ttyFIQ0' /etc/kernel/cmdline 2>/dev/null; then
-  echo "  pins 8 and 10 (UART2) carry the Linux console: remove it from /etc/kernel/cmdline"
-  run sudo sed -i -E 's/ ?console=ttyFIQ0[^ ]*//g; s/ ?console=ttyS2[^ ]*//g' /etc/kernel/cmdline
-  run sudo u-boot-update
-  REBOOT=1
+  step "8. IMU UART overlay: $IMU_OVERLAY (/dev/$IMU_UART)"
+  if [[ -f /boot/dtbo/$IMU_OVERLAY.dtbo ]]; then
+    echo "  enabled: /boot/dtbo/$IMU_OVERLAY.dtbo"
+  elif command -v rsetup >/dev/null || [[ $DRY == 1 ]]; then
+    run sudo rsetup enable_overlays "$IMU_OVERLAY.dtbo"
+    REBOOT=1
+  else
+    echo "  WARNING: no rsetup. Enable $IMU_OVERLAY by hand (robot/README.md)."
+  fi
+  if [[ $IMU_UART == ttyS2 ]] && grep -q 'console=ttyFIQ0' /etc/kernel/cmdline 2>/dev/null; then
+    echo "  pins 8 and 10 (UART2) carry the Linux console: remove it from /etc/kernel/cmdline"
+    run sudo sed -i -E 's/ ?console=ttyFIQ0[^ ]*//g; s/ ?console=ttyS2[^ ]*//g' /etc/kernel/cmdline
+    run sudo u-boot-update
+    REBOOT=1
+  fi
 fi
 
 step "9. Swap: zram is on by default. Add a 1 GiB swap file when the RAM is below 3 GB."

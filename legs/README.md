@@ -4,7 +4,7 @@ This folder runs the 12 leg actuators using the ASMR 2026 Humanoid v1 joint mode
 It has the joint map, the CAN driver, the zeroing, the checks for the first day, the IMU reader and the policy loop.
 Each script also runs on 12 fake drives that move the MuJoCo biped, so you can try everything on a laptop.
 
-**Status:** tested in simulation on a laptop: the ASMR baseline network passes its shape check and standing simulation,
+**Status:** tested in simulation on a laptop: the real_clamp12_viblift + real_clamp12_stopturn pair passes its shape check and fake-drive policy run,
 and the fake-drive bring-up passes the leg tests. The physical robot and onboard runtime remain unverified.
 
 ## Words used here
@@ -13,7 +13,7 @@ and the fake-drive bring-up passes the leg tests. The physical robot and onboard
 - **Node id:** the CAN address of a drive (`axis0.config.can_node_id`).
 - **Heartbeat:** the CAN message that each drive sends every 100 ms with its error and its state.
 - **Zero pose:** all joints at 0 rad. The legs hang straight down, the knees are straight, the soles are flat, the toes point forward.
-- **Default pose:** the ASMR baseline stand pose from `source/robot_models/robots/asmr2026_model.py`.
+- **Default pose:** the selected policy's `default_joint_positions` from `policies/<name>/policy.yaml`.
 - **K and D:** the joint stiffness (N·m/rad) and damping (N·m·s/rad) of the drive position control.
 - **Damping mode:** K = 0 and D = 2 N·m·s/rad. The legs fold slowly and do not hold a pose.
 
@@ -23,8 +23,10 @@ and the fake-drive bring-up passes the leg tests. The physical robot and onboard
 | --- | --- |
 | `robot.py` | Joint map (**edit the `JOINTS` table here**), units, gains, zeroing, drive modes |
 | `bringup.py` | Checks for the first day: `scan`, `vbus`, `settings`, `angles`, `calibrate`, `check`, `wiggle`, `hold` |
-| `run_policy.py` | The walking policy at 25 Hz over CAN. `--udp` takes the walk command from `aim/run.py`. |
-| `imu.py` | IM10A IMU reader, and its one-time setup |
+| `run_policy.py` | The configured walking policy at its policy_dt over CAN. `--udp` takes the walk command from `aim/run.py`. |
+| `policy_runtime.py` | SOBANG portable policy contract: 45 observations, clipped command/previous action, switching policy |
+| `bmi088.py` | SOBANG BMI088 reader and Mahony orientation filter (default IMU) |
+| `imu.py` | Legacy IM10A IMU reader, and its one-time setup |
 | `odrive_can.py` | CAN messages of the drive firmware (ODrive v0.5.1), and a small bus class over python-can |
 | `fake_bus.py` | 12 fake drives that move the ASMR MuJoCo model. Each script takes `--fake`. |
 | `sysid.py` | Joint identification: swing and step tests of one joint, and the fit of the rotor inertia, the friction and the torque scale |
@@ -182,6 +184,15 @@ odrv0.reboot()
 
 ### E. IMU
 
+The default IMU is the BMI088 over I2C. `robot/config.toml [imu]` sets `bus`, `axes`, `rate_hz`,
+calibration and Mahony filter values. The `bmi088.py` driver is the SOBANG implementation and keeps the
+same `quaternion` / `angular_velocity` interface as the policy runtime.
+
+Run `i2cdetect -l` and `i2cdetect -y <bus>` to verify the accelerometer and gyroscope addresses. Use
+`--imu im10a` to run the legacy IM10A path instead.
+
+Legacy IM10A instructions:
+
 21. Connect the IM10A to UART4 of the ROCK 3C ([robot/README.md](../robot/README.md), "Header pins"). The port is `/dev/imu`.
 22. Set the IMU once to 200 Hz, 230400 baud, gyro and quaternion output:
 
@@ -203,17 +214,27 @@ odrv0.reboot()
 .venv/bin/python legs/run_policy.py --seconds 20 --knee-max 1.4
 ```
 
-29. When the program prints "Ramp to the default pose", lower the robot until it stands. Keep the chains on, but slack.
+29. When the program prints "Ramp to the standing pose", lower the robot until it stands. Keep the chains on, but slack.
 30. Press Enter. The policy starts with a zero velocity command, so the robot stands. Press Ctrl+C to stop.
 31. When the robot stands well, walk slowly with `--vx 0.2`. The training range is -0.5 to 0.5 m/s.
 
 - F3 needs `--knee-max 1.4`: at full knee range the foot touches the battery ends and the pod. `robot/launch.py` passes `[legs] knee_max` of `robot/config.toml`.
-- The policy is chosen by name: `[legs] policy` of `robot/config.toml` is a folder name in `policies/` (`baseline`, trained for the ASMR robot configuration; empty also means `baseline`). `run_policy.py --policy <name>` overrides it for one run. `policies/policy_select.py` resolves the name to `policies/<name>/policy.onnx`.
-- Our earlier policies `f1_v1` (F1 design with water tanks) and `f3_v1` (F3 model of the BHL simulation, with wide ranges for the real robot) are in `policies/f1_v1` and `policies/f3_v1`. Neither has run on the robot, and both were trained on the BHL model.
-  FIXME(policy): the robot uses `baseline`. If you select one of them, the robot software still loads it but prints a warning at startup (`info.json` says `trained_on: bhl`), because their joint convention, default pose (hip -0.2, knee 0.4, ankle -0.3) and gains are BHL's, not the ASMR contract of `source/robot_models/robots/asmr2026_policy.py`. Such a policy sees observations unlike its training and may walk oddly (in `run_policy.py --fake` f3_v1 tips over after about 14 ticks). Test it in the air first; a BHL contract for it, or a retraining on the ASMR robot, comes before real use.
+- The walking policy is chosen by `[legs] policy` (`real_clamp12_viblift` is the default).
+  `run_policy.py --policy <name>` overrides it for one run.
+- The second policy is chosen by `[legs] turn_policy` (`real_clamp12_stopturn` is the default).
+  `--turn-policy <name>` overrides it for one run.
+- The selected `policy.yaml` supplies the standing pose, `policy_dt`, action scale, action limits and the 45-value observation contract. Commands are clipped to vx ±0.5, vy ±0.25, yaw ±1.0 and the previous action is clipped to the policy action limits.
+- The default pair is `real_clamp12_viblift` (walking) + `real_clamp12_stopturn`
+  (stop, stand and turn). `[legs] turn_policy` selects the second policy; `--turn-policy`
+  overrides it for one run.
+- `real_clamp12_stopturn/policy.yaml` has `switch_stand_policy: turn`, so the first
+  policy phase starts in the stop/stand/turn policy. A linear command switches to
+  `real_clamp12_viblift`; zero or turn-only command switches back.
+- The real runtime sends the policy target directly to the ODrive hardware. The fake MuJoCo robot applies `torque_clamp_nm` from `policy.yaml` once per policy step.
+- Our earlier policies `f1_v1` and `f3_v1` are BHL-model policies. Selecting one prints a warning because its joint convention, standing pose and gains differ. Test it in the air before real use.
 - From a quiet stand, the policies start to step only after a short forward command. `actuators/walk_bridge.py` sends 0.45 m/s for 0.5 s when a forward command follows a stand (`robot/config.toml`, `[walk]`).
   With `--vx` or `--yaw`, the command is there from the first policy tick, so the robot starts without it.
-- At the stop, `run_policy.py` prints the time of each policy tick. Each tick must stay below 40 ms.
+- At the stop, `run_policy.py` prints the time of each policy tick. The default 50 Hz policy period is 20 ms.
 - `run_policy.py` stops by itself on a drive error, a drive out of closed loop, no heartbeat for 0.5 s, no encoder reply 3 times,
   a joint more than 0.2 rad beyond its limits, or a torso tilt above 0.78 rad (the training limit).
 - Each stop puts all drives in damping mode for 3 s. Then the motors turn off.
