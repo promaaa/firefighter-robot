@@ -20,7 +20,7 @@ All ports, devices, pins, ids and limits are in one file: `config.toml`. The por
 | `camera_node.py`: camera, folder or video frames, detector, frame messages | built. Synthetic, folder and video sources: tested in simulation. Real camera: planned |
 | `fake_world.py`: fake fires and the synthetic camera of `--sim` | built, tested in simulation |
 | `bench.py`: tests for the first hardware days | built, tested in simulation (`--mock`) |
-| `setup/install.sh`: packages, udev rules, CAN at boot, IMU UART, services | built. We ran its dry run on a laptop. |
+| `setup/install.sh`: packages, udev rules, CAN at boot, BMI088 I2C / legacy IMU UART, services | built. We ran its dry run on a laptop. |
 | `sil.py`: end-to-end test with one mission and two faults | built, tested in simulation |
 | Policy loop in 4 SIL runs: 3.0 to 8.3 ms per tick on average, 33.5 ms at most (limit 40 ms) | measured on laptop |
 | Everything on the ROCK 3C | planned |
@@ -130,14 +130,14 @@ bash robot/setup/install.sh
 - The script installs the system packages and uv, then runs `uv sync --extra board`.
 - The board extra installs locomotion and mission runtime dependencies without MuJoCo, plotting tools or pytest. `--sim` is only needed for fake hardware and simulation.
 - It writes the udev rules, the CAN service and the robot service (`robot@bench`, `robot@full`, not enabled).
-- It sets the CPU governor to performance, enables the IMU UART overlay and boots to text mode.
+- It sets the CPU governor to performance, creates the I2C device permissions for the default BMI088, and boots to text mode.
 - It changes only what is different, so you can run it again at any time. Reboot after it with `sudo reboot`.
 
 ### 3. Wiring and device names
 
 Switch off the board. Wire the pump line, the e-stop sense line and the IMU ("Header pins" below).
 
-**CAUTION:** A 5 V signal on a header pin can destroy the RK3566. Measure the IMU TX with a meter first: it must be below 3.4 V.
+The default BMI088 is on I2C. The legacy IM10A uses header UART4 and needs a 3.3 V signal; a 5 V signal can destroy the RK3566.
 
 **CAUTION:** Do not plug a USB-C supply while the 5 V converter feeds header pins 2 and 4. The two supplies can damage each other.
 
@@ -174,14 +174,21 @@ All 12 drives must send heartbeats. Each bus must be ERROR-ACTIVE, and all encod
 
 ### 6. IMU
 
-Set the IMU once to 200 Hz and 230400 baud with `.venv/bin/python legs/imu.py --setup` (legs/README.md part E).
-Then check the rate and the axes. The test asks you to tilt the robot forward, then to its left.
+The default driver is the SOBANG BMI088 implementation (`legs/bmi088.py`). Check the I2C bus and addresses:
+
+```sh
+i2cdetect -l
+i2cdetect -y 3
+```
+
+Then check calibration and axes. The test asks you to tilt the robot forward, then to its left.
 
 ```sh
 .venv/bin/python robot/bench.py imu
 ```
 
-When a sign is wrong, edit `IMU_TO_BODY` in `legs/imu.py`.
+When a sign is wrong, edit `axes` in robot/config.toml `[imu]`. The legacy IM10A is still available with
+`kind = "im10a"` and is configured by `legs/imu.py --setup`.
 
 ### 7. Pan-tilt calibration
 

@@ -156,7 +156,7 @@ def test_install_renders_valid_files(tmp_path):
     r = subprocess.run(["bash", "robot/setup/install.sh", "--render", str(tmp_path)], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     rules = (tmp_path / "70-robot.rules").read_text()
-    assert 'SYMLINK+="servo"' in rules and 'KERNEL=="ttyS4", SYMLINK+="imu"' in rules
+    assert 'SYMLINK+="servo"' in rules and 'KERNEL=="i2c-[0-9]*", GROUP="i2c"' in rules
     unit = (tmp_path / "robot-can@.service").read_text()
     assert "bitrate 500000" in unit and "txqueuelen 100" in unit
     assert "[Install]" in (tmp_path / "robot@.service").read_text()
