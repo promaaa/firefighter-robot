@@ -4,15 +4,15 @@
   "ref_pose": 0.0
  },
  "left_hip_roll": {
-  "enc_ref": 0.672591,
+  "enc_ref": 0.626501,
   "ref_pose": 0.0
  },
  "left_hip_yaw": {
-  "enc_ref": 0.320027,
+  "enc_ref": 0.306095,
   "ref_pose": 0.0
  },
  "left_hip_pitch": {
-  "enc_ref": 0.771788,
+  "enc_ref": 0.679333,
   "ref_pose": 0.0
  },
  "right_knee_pitch": {
@@ -20,31 +20,31 @@
   "ref_pose": 0.0
  },
  "right_ankle_pitch": {
-  "enc_ref": 0.903553,
+  "enc_ref": 0.850964,
   "ref_pose": 0.0
  },
  "right_ankle_roll": {
-  "enc_ref": 0.015758,
+  "enc_ref": 0.01525,
   "ref_pose": 0.0
  },
  "right_hip_roll": {
-  "enc_ref": 0.025966,
+  "enc_ref": 0.089683,
   "ref_pose": 0.0
  },
  "right_hip_yaw": {
-  "enc_ref": 0.271087,
+  "enc_ref": 0.288246,
   "ref_pose": 0.0
  },
  "right_hip_pitch": {
-  "enc_ref": 0.681074,
+  "enc_ref": 0.781816,
   "ref_pose": 0.0
  },
  "left_ankle_pitch": {
-  "enc_ref": 0.044382,
+  "enc_ref": 0.124983,
   "ref_pose": 0.0
  },
  "left_ankle_roll": {
-  "enc_ref": 0.212323,
+  "enc_ref": 0.212259,
   "ref_pose": 0.0
  }
 }
