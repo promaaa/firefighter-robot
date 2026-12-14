@@ -239,10 +239,12 @@ def main():
         check_policy(turn_policy_dir)
         return
 
-    fake_torque_limit = rb.TORQUE_LIMIT
+    fake_torque_limit, fake_kp, fake_kd = rb.TORQUE_LIMIT, rb.KP, rb.KD
     if a.fake:
-        fake_torque_limit = float(max(policy_runtime.RealWalkPolicy(POLICY_DIR).effort_limits))
-    buses, sim = rb.open_buses(a.fake, torque_limit=fake_torque_limit)
+        contract = policy_runtime.RealWalkPolicy(POLICY_DIR)
+        fake_torque_limit = float(max(contract.effort_limits))
+        fake_kp, fake_kd = contract.joint_kp, contract.joint_kd
+    buses, sim = rb.open_buses(a.fake, torque_limit=fake_torque_limit, kp=fake_kp, kd=fake_kd)
     robot = rb.Robot(buses, calib=None if sim else rb.CALIB)
     if missing := robot.missing():
         sys.exit("Drives not found: " + ", ".join(missing))

@@ -17,8 +17,8 @@ import mujoco
 import numpy as np
 
 import odrive_can as oc
-from robot import (BHL_TO_ASMR, JOINTS, N, NAMES, TORQUE_CONSTANT, TORQUE_LIMIT, TURNS_PER_RAD, ZERO_POSE,
-                   drive_settings)
+from robot import (BHL_TO_ASMR, JOINTS, KD, KP, N, NAMES, TORQUE_CONSTANT, TORQUE_LIMIT, TURNS_PER_RAD,
+                   ZERO_POSE, drive_settings)
 from sim.sim2sim import run as sim2sim
 
 VBUS = 24.0         # V
@@ -28,7 +28,7 @@ WATCHDOG = 1.0      # s, axis0.config.watchdog_timeout of bringup.py settings
 
 
 class FakeRobot:
-    def __init__(self, torque_limit=TORQUE_LIMIT, seed=0, hoist_z=HOIST_Z):
+    def __init__(self, torque_limit=TORQUE_LIMIT, seed=0, hoist_z=HOIST_Z, kp=None, kd=None):
         spec = mujoco.MjSpec.from_file(str(sim2sim.MODEL_PATH))
         sim2sim.add_payload(spec)
         hoist = spec.add_equality()
@@ -52,7 +52,11 @@ class FakeRobot:
         self.base_quat_in_imu = imu_quat_in_base * [1.0, -1.0, -1.0, -1.0]
 
         self.sign = np.array([j[3] for j in JOINTS], float) * BHL_TO_ASMR
-        s = [drive_settings(j[2], torque_limit) for j in JOINTS]
+        kp = np.asarray(kp if kp is not None else KP, dtype=float)
+        kd = np.asarray(kd if kd is not None else KD, dtype=float)
+        if kp.shape != (12,) or kd.shape != (12,):
+            raise ValueError("fake drive kp and kd need 12 values")
+        s = [drive_settings(j[2], torque_limit, kp, kd) for j in JOINTS]
         self.pos_gain, self.vel_gain = np.array([x["pos_gain"] for x in s]), np.array([x["vel_gain"] for x in s])
         self.tmax = np.array([x["current_lim"] * TORQUE_CONSTANT[j[2]] for x, j in zip(s, JOINTS)])  # Nm at the motor
         self.enc0 = np.random.default_rng(seed).random(12)  # hidden: encoder angle (turns) at joint angle 0

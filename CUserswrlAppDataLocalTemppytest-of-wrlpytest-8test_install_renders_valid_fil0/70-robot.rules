@@ -1,0 +1,12 @@
+# Written by robot/setup/install.sh from robot/config.toml. Edit config.toml and run the script again.
+# GPIO character devices for the gpio group (pump pin, e-stop input)
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+# Waveshare Bus Servo Adapter (A), CH343: /dev/servo
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", SYMLINK+="servo", GROUP="dialout", MODE="0660"
+# BMI088 I2C device
+KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+# Arducam B0201, capture node only (index 0): /dev/video-fire
+SUBSYSTEM=="video4linux", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="0261", ATTR{index}=="0", SYMLINK+="video-fire", GROUP="video", MODE="0660"
+# CANable adapters with no serial in config.toml: the kernel names them can0, can1. Each one is still set up.
+SUBSYSTEM=="net", ACTION=="add", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="606f", TAG+="systemd", ENV{SYSTEMD_WANTS}+="robot-can@%k.service"
+

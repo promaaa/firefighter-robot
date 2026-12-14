@@ -1,0 +1,18 @@
+# Written by robot/setup/install.sh. Instances: robot@bench (no legs), robot@full (the whole robot).
+# Start: sudo systemctl start robot@bench. Autostart at boot: sudo systemctl enable robot@bench.
+# The legs wait for "ready": run .venv/bin/python robot/launch.py --send ready when the robot stands.
+[Unit]
+Description=Firefighter robot software, robot/launch.py --%i
+After=network.target
+Wants=network.target
+
+[Service]
+User=wrl
+WorkingDirectory=/mnt/c/Users/wrl/ASMR_class/firefighter-robot
+ExecStart=/mnt/c/Users/wrl/ASMR_class/firefighter-robot/.venv/bin/python robot/launch.py --%i
+KillSignal=SIGINT
+TimeoutStopSec=20
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

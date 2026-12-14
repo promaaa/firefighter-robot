@@ -97,10 +97,10 @@ def current_limit(joint_torque, torque_constant):
     return joint_torque / (N * torque_constant)
 
 
-def drive_settings(motor, torque_limit=TORQUE_LIMIT):
-    """Drive settings using the ASMR gains for this motor group and the requested joint torque limit."""
+def drive_settings(motor, torque_limit=TORQUE_LIMIT, kp=KP, kd=KD):
+    """Drive settings using the requested joint gains and torque limit."""
     i = next(i for i, joint in enumerate(JOINTS) if joint[2] == motor)
-    pos_gain, vel_gain = drive_gains(KP[i], KD[i])
+    pos_gain, vel_gain = drive_gains(kp[i], kd[i])
     return dict(pos_gain=pos_gain, vel_gain=vel_gain, current_lim=current_limit(torque_limit, TORQUE_CONSTANT[motor]))
 
 
@@ -133,12 +133,12 @@ def ticks(hz):
         yield k
 
 
-def open_buses(fake=False, torque_limit=TORQUE_LIMIT):
+def open_buses(fake=False, torque_limit=TORQUE_LIMIT, kp=KP, kd=KD):
     """The two CAN buses, real (SocketCAN) or fake. Returns (buses, FakeRobot or None)."""
     if not fake:
         return [oc.Bus(c) for c in CHANNELS], None
     from fake_bus import FakeRobot
-    sim = FakeRobot(torque_limit=torque_limit)
+    sim = FakeRobot(torque_limit=torque_limit, kp=kp, kd=kd)
     return sim.buses(), sim
 
 

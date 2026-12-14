@@ -89,17 +89,52 @@ def test_zeroing_11_and_13_degrees():
 
 def test_fake_policy_run_stays_up():
     import run_policy
+    import policy_runtime
     from fake_bus import FakeRobot
-    sim = FakeRobot(torque_limit=22.57)
+    from pathlib import Path
+    contract = policy_runtime.RealWalkPolicy(run_policy.POLICY_DIR)
+    sim = FakeRobot(torque_limit=22.57, kp=contract.joint_kp, kd=contract.joint_kd)
     buses = sim.buses()
     try:
         robot = rb.Robot(buses, calib=None)
         assert not robot.missing()
+        assert sim.pos_gain == approx([rb.drive_gains(k, d)[0] for k, d in zip(contract.joint_kp, contract.joint_kd)])
+        assert sim.vel_gain == approx([rb.drive_gains(k, d)[1] for k, d in zip(contract.joint_kp, contract.joint_kd)])
         robot.calibrate(robot.turns(), rb.ZERO_POSE)
         robot.zero()
         assert robot.read()[0] == approx(np.zeros(12), abs=1e-4)
+        # The default pair starts in stop/stand/turn mode. A linear command selects the walking policy,
+        # so this test exercises the walking policy instead of making the stop/turn policy stand with a zero command.
+        turn_policy = Path(__file__).resolve().parents[1] / "policies" / "real_clamp12_stopturn"
+        reason = run_policy.run(robot, sim.imu, sim.ready, seconds=6.0, cmd=(0.2, 0.0, 0.0),
+                                log=lambda *a: None, turn_policy_dir=turn_policy, sim=True)
+        assert reason == "time"
+        assert sim.min_height > 0.5, f"torso (IMU) height fell to {sim.min_height:.2f} m"
+        robot.idle()
+    finally:
+        for b in buses:
+            b.close()
+        sim.close()
+
+
+def test_fake_stopturn_stays_up():
+    """The stop/stand/turn policy uses the training gains in the fake ODrive test."""
+    import run_policy
+    import policy_runtime
+    from fake_bus import FakeRobot
+    from pathlib import Path
+
+    contract = policy_runtime.RealWalkPolicy(
+        Path(__file__).resolve().parents[1] / "policies" / "real_clamp12_stopturn")
+    sim = FakeRobot(torque_limit=22.57, kp=contract.joint_kp, kd=contract.joint_kd)
+    buses = sim.buses()
+    try:
+        robot = rb.Robot(buses, calib=None)
+        robot.calibrate(robot.turns(), rb.ZERO_POSE)
+        robot.zero()
+        turn_policy = Path(__file__).resolve().parents[1] / "policies" / "real_clamp12_stopturn"
         reason = run_policy.run(robot, sim.imu, sim.ready, seconds=6.0, cmd=(0.0, 0.0, 0.0),
-                                log=lambda *a: None, sim=True)
+                                log=lambda *a: None, turn_policy_dir=turn_policy, sim=True)
         assert reason == "time"
         assert sim.min_height > 0.5, f"torso (IMU) height fell to {sim.min_height:.2f} m"
         robot.idle()
