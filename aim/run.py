@@ -144,7 +144,13 @@ def robot_setup(concept):
             cfg["cameras"]["rgb"]["K"] = Intrinsics(c["fx"], c["fy"], c["cx"], c["cy"], c["width"], c["height"])
         else:
             cfg["cameras"]["rgb"]["K"] = intrinsics_from_fov(cam["width"], cam["height"], cam["hfov_deg"])
-    return cfg, ControllerConfig(**{**cfg.get("controller", {}), **CONF.get("aim", {}).get("controller", {})})
+        if "pitch_deg" in cam:
+            cfg["cameras"]["rgb"]["pitch"] = math.radians(float(cam["pitch_deg"]))
+    ctl_overrides = dict(CONF.get("aim", {}).get("controller", {}))
+    act = CONF.get("actuator", {})
+    if "fixed_tilt" not in ctl_overrides and "fixed_tilt_deg" in act and not act.get("servos", False):
+        ctl_overrides["fixed_tilt"] = math.radians(float(act["fixed_tilt_deg"]))
+    return cfg, ControllerConfig(**{**cfg.get("controller", {}), **ctl_overrides})
 
 
 def main(concept="F3", feedback=False, walk=True):

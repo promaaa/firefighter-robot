@@ -3,223 +3,464 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SOBANG test panel</title>
+<title>SOBANG-I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d0d0c; --raise: #141413; --line: #262624; --line-2: #34332f;
-    --text: #ebe8e1; --dim: #8b887f; --faint: #5b5952;
-    --hot: #ff5a36; --amber: #e8a33d; --ok: #8fbf7a;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --bg: #f5f4f0;
+    --card: #ffffff;
+    --inset: #eceae4;
+    --line: #e2dfd7;
+    --line-2: #cbc7bc;
+    --ink: #161614;
+    --ink-2: #5c5a54;
+    --ink-3: #8c8980;
+    --red: #d9381e;
+    --ok: #1f7a44;
+    --warn: #b86e00;
+    --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    --mono: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace;
   }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font: 14px/1.45 -apple-system, "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-  .label { font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 400 13px/1.45 var(--sans); -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
 
-  header { height: 49px; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); }
-  header b { font-weight: 600; letter-spacing: .02em; }
-  header .sep { color: var(--faint); }
-  header .right { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--dim); font: 12px var(--mono); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-  body.lost .dot { background: var(--amber); }
-  #link { display: none; padding: 10px 24px; background: var(--amber); color: #111; font-weight: 600; }
-  body.lost #link { display: block; }
+  .app { display: grid; grid-template-rows: 58px 1fr; height: 100vh; }
 
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: calc(100vh - 49px); }
-  .view { padding: 24px; overflow: auto; }
-  aside { border-left: 1px solid var(--line); overflow: auto; }
+  /* ── Top Header ── */
+  header {
+    display: flex; align-items: center; gap: 22px; padding: 0 28px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 14px; letter-spacing: .04em;
+  }
+  .brand i {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--red); display: inline-block;
+  }
+  .meta {
+    display: flex; align-items: center; gap: 22px; margin-left: 8px;
+    font: 500 12px var(--mono); color: var(--ink-2);
+  }
+  .meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meta b.ok { color: var(--ok); }
+  .meta b.warn { color: var(--warn); }
+  .meta b.hot { color: var(--red); }
 
-  /* camera */
-  .frame { position: relative; background: #000; border: 1px solid var(--line); max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
-  #cam { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
-  .tag { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 100px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-         padding: 4px 7px; background: rgba(0,0,0,.6); font: 11px var(--mono); letter-spacing: .06em; color: var(--text); }
-  .cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; }
-  .cross::before, .cross::after { content: ""; position: absolute; background: rgba(255,255,255,.55); }
-  .cross::before { left: 10px; top: 0; width: 1px; height: 22px; }
-  .cross::after { top: 10px; left: 0; height: 1px; width: 22px; }
-  .area { position: absolute; left: 50%; top: 50%; border: 1px dashed rgba(255,255,255,.35); transform: translate(-50%, -50%); pointer-events: none; }
-  .area span { position: absolute; top: 3px; left: 5px; font: 10px var(--mono); color: rgba(255,255,255,.6); }
-  .a2 { width: 50%; height: 50%; } .a4 { width: 25%; height: 25%; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .link-ind { display: flex; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--ink-3); }
+  .link-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  body.lost .link-dot { background: var(--warn); }
+  body.lost .link-ind { color: var(--warn); }
+
+  .estop {
+    height: 36px; padding: 0 18px; border-radius: 99px; border: none;
+    background: var(--red); color: #fff; font: 600 12px var(--sans); letter-spacing: .02em;
+    cursor: pointer; transition: filter .12s, transform .08s;
+  }
+  .estop:hover { filter: brightness(.93); }
+  .estop:active { transform: translateY(1px); }
+
+  #link-banner {
+    display: none; position: fixed; top: 58px; left: 0; right: 0; z-index: 40;
+    padding: 9px 24px; background: var(--warn); color: #fff;
+    font: 600 12px var(--sans); text-align: center;
+  }
+  body.lost #link-banner { display: block; }
+
+  /* ── Main Layout ── */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 378px; overflow: hidden; }
+
+  /* Left: Optical Viewport + Alignment Ruler + Camera Pills */
+  .left {
+    padding: 20px 26px; display: flex; flex-direction: column; gap: 14px;
+    min-height: 0; overflow: hidden;
+  }
+
+  .frame {
+    flex: 1; min-height: 0; background: #141413; border-radius: 12px;
+    overflow: hidden; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 30px rgba(22, 22, 20, .08);
+  }
+  #cam { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .cross {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px;
+    margin: -11px 0 0 -11px; pointer-events: none; opacity: .55;
+  }
+  .cross::before, .cross::after { content: ""; position: absolute; background: #fff; }
+  .cross::before { left: 10.5px; top: 0; width: 1px; height: 22px; }
+  .cross::after { top: 10.5px; left: 0; height: 1px; width: 22px; }
+
+  .area {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    border: 1px dashed rgba(255,255,255,.26); pointer-events: none;
+  }
+  .a2 { width: 50%; height: 50%; }
+  .a4 { width: 25%; height: 25%; }
   body.zoomed .area { display: none; }
-  #rec-badge { display: none; position: absolute; top: 10px; right: 10px; padding: 4px 8px; background: var(--hot); color: #111; font: 600 11px var(--mono); letter-spacing: .08em; }
+
+  .f-tag {
+    position: absolute; top: 14px; left: 14px;
+    color: rgba(255,255,255,.88); font: 500 11px var(--mono);
+    background: rgba(20, 20, 19, .62); backdrop-filter: blur(8px);
+    padding: 5px 11px; border-radius: 99px;
+  }
+  .fire-pill {
+    position: absolute; top: 14px; right: 14px;
+    color: rgba(255,255,255,.78); font: 500 11px var(--mono);
+    background: rgba(20, 20, 19, .62); backdrop-filter: blur(8px);
+    padding: 5px 11px; border-radius: 99px;
+  }
+  .fire-pill.seen { background: rgba(184, 110, 0, .86); color: #fff; }
+  .fire-pill.yes { background: rgba(217, 56, 30, .92); color: #fff; font-weight: 600; }
+
+  #rec-badge {
+    display: none; position: absolute; bottom: 14px; right: 14px;
+    padding: 4px 10px; border-radius: 99px; background: var(--red); color: #fff;
+    font: 600 11px var(--mono); letter-spacing: .05em;
+  }
   body.recording #rec-badge { display: block; }
-  .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-top: 16px; max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
-  .toolbar .seg { margin: 0; }
-  .toolbar .seg button { padding: 10px 4px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; color: var(--dim); font-size: 12px; max-width: max(480px, calc((100vh - 360px) * 4 / 3)); }
-  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid; vertical-align: -1px; }
-  .legend a, .head a { margin-left: auto; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line-2); }
-  .legend a:hover, .head a:hover { border-color: var(--text); }
 
-  /* results */
-  .results { margin-top: 32px; }
-  .head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 10px; }
-  .head a { font-size: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 0 10px 8px 0; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
-  td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-  td.lab { white-space: normal; color: var(--text); }
-  td.d { color: var(--dim); }
-  .pct { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
-  .pct b { display: inline-block; width: 46px; height: 4px; background: var(--line-2); position: relative; }
-  .pct b i { position: absolute; inset: 0 auto 0 0; background: var(--text); }
-  .pct.hi b i { background: var(--hot); }
-  .empty { color: var(--faint); padding: 14px 0; font-size: 12px; }
+  /* Heading Alignment Ruler */
+  .ruler-box {
+    display: grid; grid-template-columns: 120px 1fr 145px; align-items: center; gap: 16px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 99px; padding: 9px 18px; font: 500 12px var(--mono); color: var(--ink-2);
+  }
+  .ruler-box b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ruler-box .right { text-align: right; }
+  .ruler { position: relative; height: 8px; background: var(--inset); border-radius: 99px; }
+  .rz {
+    position: absolute; left: 40%; width: 20%; top: 0; bottom: 0;
+    background: rgba(31, 122, 68, .22); border-radius: 99px;
+  }
+  .rc { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line-2); }
+  .rd {
+    position: absolute; left: 50%; top: -2px; bottom: -2px; width: 12px; margin-left: -6px;
+    border-radius: 99px; background: var(--ink-3); opacity: 0; transition: left .12s ease-out, background .15s;
+  }
+  .rd.active { opacity: 1; background: var(--warn); }
+  .rd.aligned { opacity: 1; background: var(--ok); }
 
-  /* side panel */
-  section { padding: 20px 24px; border-bottom: 1px solid var(--line); }
-  section > .label { margin-bottom: 14px; display: flex; justify-content: space-between; gap: 12px; }
-  .big { display: flex; align-items: baseline; gap: 10px; }
-  #recent { font: 600 44px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  #recent small { font-size: 22px; color: var(--dim); margin-left: 2px; }
-  .big span { color: var(--dim); font-size: 12px; }
-  .bar { height: 2px; margin: 14px 0 16px; background: var(--line); }
-  .bar div { height: 100%; width: 0; background: var(--text); transition: width .25s linear; }
-  #fire { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; color: var(--dim); }
-  #fire::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
-  #fire.seen { color: var(--text); } #fire.seen::before { background: var(--amber); }
-  #fire.yes { color: var(--hot); } #fire.yes::before { background: var(--hot); box-shadow: 0 0 0 4px rgba(255,90,54,.18); }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0 0; font-size: 12px; }
-  dt { color: var(--dim); } dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  /* Camera Controls Strip */
+  .cam-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .grp { display: flex; align-items: center; gap: 6px; }
+  .grp .lbl { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); }
+  .pills { display: inline-flex; gap: 4px; }
+  .pills button {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+    padding: 5px 10px; border-radius: 99px; font: 500 11px var(--mono); cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .pills button:hover:not(:disabled) { border-color: var(--line-2); color: var(--ink); }
+  .pills button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pills button:disabled { opacity: .4; cursor: default; }
+  .snap {
+    margin-left: auto; font: 500 12px var(--sans); color: var(--ink-2);
+    text-decoration: none; padding: 5px 12px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--card);
+  }
+  .snap:hover { border-color: var(--line-2); color: var(--ink); }
 
+  /* ── Right Control Dock ── */
+  aside {
+    background: var(--card); border-left: 1px solid var(--line);
+    display: grid; grid-template-rows: 46px 1fr; overflow: hidden;
+  }
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; padding: 0 24px; gap: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs button {
+    border: none; background: transparent; color: var(--ink-3);
+    font: 600 12px var(--sans); cursor: pointer; position: relative;
+  }
+  .tabs button:hover { color: var(--ink-2); }
+  .tabs button.act { color: var(--ink); }
+  .tabs button.act::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink);
+  }
+
+  .pane { display: none; flex-direction: column; gap: 20px; padding: 20px 24px; overflow-y: auto; }
+  .pane.act { display: flex; }
+
+  .sec-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .sec-h span:first-child { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+  .sec-h span:last-child { font: 500 11px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  /* Mode Switch */
+  .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--inset); padding: 3px; border-radius: 99px; }
+  .toggle button {
+    height: 36px; border: 0; border-radius: 99px; background: transparent;
+    color: var(--ink-2); font: 600 12px var(--sans); cursor: pointer; transition: .15s;
+  }
+  .toggle button.sel { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .toggle button.auto { background: var(--ok); color: #fff; box-shadow: 0 1px 4px rgba(31,122,68,.25); }
+
+  .steps {
+    display: flex; justify-content: space-between; margin: 12px 0;
+    padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font: 500 10px var(--mono); color: var(--ink-3);
+  }
+  .steps span.cur { color: var(--ink); font-weight: 600; }
+  .steps span.cur.SPRAY { color: var(--red); }
+  .steps span.cur.DONE { color: var(--ok); }
+
+  .sub-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .btn-soft {
+    height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink-2); font: 500 12px var(--sans);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .btn-soft:hover { border-color: var(--line-2); color: var(--ink); }
+  .btn-soft .on { color: var(--ok); font: 600 11px var(--mono); }
+  .btn-soft .off { color: var(--ink-3); font: 600 11px var(--mono); }
+
+  /* AZERTY Locomotion Keys */
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .keys button {
+    height: 56px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg); color: var(--ink);
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: 600 11px var(--sans); cursor: pointer; transition: .1s;
+  }
+  .keys button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .keys button kbd { position: absolute; top: 6px; left: 8px; font: 600 10px var(--mono); color: var(--ink-3); }
+  .keys button:hover { background: var(--inset); }
+  .keys button.act { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .keys button.act kbd { color: rgba(255,255,255,.6); }
+  .keys button.stop { background: var(--card); border-color: var(--ink); }
+
+  /* Water Card */
+  .water-card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .water-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  #pump { font: 600 22px/1 var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  #pump.on { color: var(--red); }
+  .water-spec { font: 500 11px var(--mono); color: var(--ink-2); }
+  .bar { height: 4px; background: var(--inset); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .bar div { height: 100%; width: 0; background: var(--red); transition: width .15s linear; }
+  .w-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .w-btns .go {
+    height: 40px; border-radius: 8px; border: none; background: var(--red); color: #fff;
+    font: 600 12px var(--sans); cursor: pointer;
+  }
+  .w-btns .go:hover { filter: brightness(.93); }
+  .w-btns .cut {
+    height: 40px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink);
+    font: 600 12px var(--sans); cursor: pointer;
+  }
+  .w-btns .cut:hover { background: var(--inset); }
+  #nopin {
+    display: none; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+    background: rgba(184, 110, 0, .1); border: 1px solid rgba(184, 110, 0, .3);
+    color: var(--warn); font-size: 11px;
+  }
+
+  /* Activity Log */
+  .events {
+    list-style: none; margin: 0; padding: 0;
+    font: 400 11px/1.75 var(--mono); color: var(--ink-3);
+    max-height: 140px; overflow-y: auto;
+  }
+  .events li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .events li:first-child { color: var(--ink); font-weight: 500; }
+
+  /* Records Tab */
   .field { display: block; margin-bottom: 12px; }
-  .field > span { display: block; color: var(--dim); font-size: 12px; margin-bottom: 6px; }
-  input { width: 100%; font: 14px var(--mono); color: var(--text); background: var(--raise); border: 1px solid var(--line-2); border-radius: 2px; padding: 10px 12px; }
-  input:focus { outline: none; border-color: var(--text); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chips button { padding: 6px 9px; font: 12px var(--mono); letter-spacing: 0; text-transform: none; color: var(--dim); }
-  .chips button.sel { color: var(--text); border-color: var(--text); }
-
-  button { font: 600 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 16px 12px; border-radius: 2px; cursor: pointer;
-           background: transparent; color: var(--text); border: 1px solid var(--line-2); transition: background .12s, border-color .12s, color .12s; }
-  button:hover { border-color: var(--dim); }
-  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  button:disabled { opacity: .4; cursor: default; }
-  #rec { width: 100%; position: relative; overflow: hidden; background: var(--text); color: #111; border-color: var(--text); }
-  #rec:hover:not(:disabled) { background: #fff; }
-  #rec .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hot); opacity: .9; }
+  .field span { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 5px; }
+  .field input {
+    width: 100%; height: 36px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--line-2); background: var(--bg); color: var(--ink);
+    font: 500 12px var(--mono);
+  }
+  .field input:focus { outline: none; border-color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .chips button {
+    padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink-2); font: 500 11px var(--mono); cursor: pointer;
+  }
+  .chips button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #rec {
+    width: 100%; height: 38px; border-radius: 8px; border: none; position: relative; overflow: hidden;
+    background: var(--ink); color: #fff; font: 600 12px var(--sans); cursor: pointer;
+  }
+  #rec:disabled { opacity: .65; cursor: default; }
+  #rec .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--red); }
   #rec span { position: relative; }
-  body.recording #rec { background: var(--raise); color: var(--text); border-color: var(--hot); opacity: 1; }
+  body.recording #rec { background: var(--inset); color: var(--ink); }
 
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-2); border-radius: 2px; margin-bottom: 6px; }
-  .seg button { border: 0; border-radius: 0; padding: 11px 6px; color: var(--dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
-  .seg button + button { border-left: 1px solid var(--line-2); }
-  .seg button.sel { background: var(--text); color: #111; }
-  .hint { margin: 0 0 16px; color: var(--faint); font-size: 12px; }
-  .hint:last-child { margin-bottom: 0; }
-  .sub { color: var(--dim); font-size: 12px; margin: 0 0 6px; }
+  table { width: 100%; border-collapse: collapse; font: 11px var(--mono); }
+  th { text-align: left; color: var(--ink-3); font-weight: 500; padding: 0 6px 8px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 6px 7px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--ink-3); font-size: 12px; padding: 10px 0; }
 
-  #pump { font: 600 32px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--faint); }
-  #pump.on { color: var(--hot); }
-  #pump small { font-size: 18px; color: var(--dim); margin-left: 4px; }
-  #pumpbar div { background: var(--hot); }
-  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #btn-on { border-color: var(--hot); color: var(--hot); }
-  #btn-on:hover { background: var(--hot); color: #111; }
-  #btn-off { background: var(--text); color: #111; border-color: var(--text); }
-  #btn-off:hover { background: #fff; }
-  #nopin { display: none; margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--amber); color: var(--amber); font-size: 13px; }
-  .note { margin: 14px 0 0; color: var(--dim); font-size: 12px; }
-
-  ul { list-style: none; margin: 0; padding: 0; font: 12px/1.7 var(--mono); color: var(--dim); }
-  ul li { overflow-wrap: anywhere; }
-  ul li:first-child { color: var(--text); }
-
-  @media (max-width: 960px) {
-    main { grid-template-columns: 1fr; height: auto; }
-    .view { padding: 16px; }
+  @media (max-width: 980px) {
+    html, body { overflow: auto; }
+    .app { height: auto; }
+    main { grid-template-columns: 1fr; }
     aside { border-left: 0; border-top: 1px solid var(--line); }
-    section, header { padding-left: 16px; padding-right: 16px; }
-    .frame, .legend, .toolbar { max-width: none; }
-    .toolbar { grid-template-columns: 1fr; }
-    .results { overflow-x: auto; }
+    .meta { display: none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <b>SOBANG</b><span class="sep">/</span><span>Test panel</span>
-  <div class="right"><span class="dot"></span><span id="linktext">linked</span></div>
-</header>
-<div id="link">No answer from the robot. The pump switches off by itself.</div>
-<main>
-  <div class="view">
-    <div class="frame">
-      <img id="cam" src="/stream" alt="Robot camera with the fire boxes">
-      <div class="area a2"><span>2×</span></div>
-      <div class="area a4"><span>4×</span></div>
-      <div class="cross"></div>
-      <span class="tag" id="src">CAMERA</span>
-      <span id="rec-badge">● REC</span>
+<div class="app">
+  <header>
+    <div class="brand"><i></i>SOBANG-I</div>
+    <div class="meta">
+      <span>Legs <b id="h-legs" class="warn">Offline</b></span>
+      <span>Policy <b id="h-policy">Stand · stopturn</b></span>
+      <span>IMU <b id="h-imu">0.0° / 0.0°</b></span>
+      <span><b id="h-fps">0.0 fps</b></span>
     </div>
-    <div class="toolbar">
-      <div class="grp" title="robot: the model on the robot now. p2bench: best on small flames in the screen bench."><p class="sub">Model</p><div class="seg" id="models"></div></div>
-      <div class="grp" title="1×, 2×, 4×: the detector sees only the centre of the image, enlarged (dashed areas). Spots 4×: the full image, plus a 4× zoom on the 3 brightest small spots (grey boxes). Use Spots for far candles."><p class="sub">Zoom</p><div class="seg" id="zooms"></div></div>
-      <div class="grp" title="Auto for LED candles and paper. 1 ms for real flames, 0.3 ms if the flame is all white at 1 ms."><p class="sub">Exposure</p><div class="seg" id="exps"></div></div>
+    <div class="header-right">
+      <div class="link-ind"><span class="link-dot"></span><span id="linktext">Linked</span></div>
+      <button class="estop" id="estop" type="button">Stop All · Space</button>
     </div>
-    <div class="legend">
-      <span><i style="border-color:#0f0"></i>Box the robot uses (conf ≥ <span id="minconf" class="num"></span>)</span>
-      <span><i style="border-color:#ffaa00"></i>Weaker box</span>
-      <a href="/snapshot.jpg">Save image ↓</a>
+  </header>
+
+  <div id="link-banner">Connection lost — pump is OFF and walking is STOPPED.</div>
+
+  <main>
+    <div class="left">
+      <div class="frame">
+        <img id="cam" src="/stream" alt="Robot camera stream">
+        <div class="area a2"></div>
+        <div class="area a4"></div>
+        <div class="cross"></div>
+        <span class="f-tag" id="src">Camera</span>
+        <span class="fire-pill" id="fire">No fire</span>
+        <span id="rec-badge">REC</span>
+      </div>
+
+      <div class="ruler-box">
+        <div>Target <b id="t-dist">–</b></div>
+        <div class="ruler" title="Straight nozzle alignment window (±6°)">
+          <div class="rz"></div>
+          <div class="rc"></div>
+          <div class="rd" id="ruler-dot"></div>
+        </div>
+        <div class="right"><b id="t-hdg">–</b> · <span id="t-state">Idle</span></div>
+      </div>
+
+      <div class="cam-strip">
+        <div class="grp"><span class="lbl">Model</span><div class="pills" id="models"></div></div>
+        <div class="grp"><span class="lbl">Zoom</span><div class="pills" id="zooms"></div></div>
+        <div class="grp"><span class="lbl">Exp</span><div class="pills" id="exps"></div></div>
+        <a class="snap" href="/snapshot.jpg">Snapshot</a>
+      </div>
     </div>
 
-    <div class="results">
-      <div class="head"><span class="label">Records</span><a href="/trials.csv">Download table (CSV) ↓</a></div>
-      <table>
-        <thead><tr>
-          <th class="n">#</th><th>Time</th><th>Label</th><th class="n">Dist. m</th><th>Model</th><th class="n">Zoom</th><th>Exp.</th>
-          <th class="n">Found</th><th class="n">Confirmed</th><th class="n">Weak box</th><th class="n">Conf.</th><th class="n">Width px</th>
-        </tr></thead>
-        <tbody id="trials"></tbody>
-      </table>
-      <div class="empty" id="noTrials">No record yet. Set the label and the distance, then press Record.</div>
-    </div>
-  </div>
+    <aside>
+      <div class="tabs">
+        <button class="act" id="tab-op" type="button" onclick="openTab('op')">Operate</button>
+        <button id="tab-rec" type="button" onclick="openTab('rec')">Records</button>
+      </div>
 
-  <aside>
-    <section>
-      <div class="label"><span>Detection now</span><span>last 30 images</span></div>
-      <div class="big"><div id="recent">0<small>%</small></div><span>of images with a fire box</span></div>
-      <div class="bar"><div id="recentbar"></div></div>
-      <div id="fire">No fire</div>
-      <dl>
-        <dt>Best confidence</dt><dd id="best">–</dd>
-        <dt>Flame width (camera px)</dt><dd id="width">–</dd>
-        <dt>Frame rate</dt><dd id="fps">–</dd>
-      </dl>
-      <p class="hint" style="margin-top:12px">Fire confirmed: <span id="confirm"></span>, as on the robot.</p>
-    </section>
+      <!-- TAB 1: Operate -->
+      <div class="pane act" id="pane-op">
+        <div>
+          <div class="sec-h"><span>Mission</span><span id="m-sprays">0 sprays · -16° · 1.95 m</span></div>
+          <div class="toggle">
+            <button id="m-manual" type="button" class="sel">Manual</button>
+            <button id="m-auto" type="button">Autonomous</button>
+          </div>
+          <div class="steps" id="m-states">
+            <span data-s="SEARCH">Search</span>
+            <span data-s="APPROACH">Approach</span>
+            <span data-s="AIM">Aim</span>
+            <span data-s="SPRAY">Spray</span>
+            <span data-s="VERIFY">Verify</span>
+          </div>
+          <div class="sub-row">
+            <button class="btn-soft" id="btn-walk-en" type="button">
+              <span>Locomotion</span><span class="on" id="walk-tag">ENABLED</span>
+            </button>
+            <button class="btn-soft" id="btn-restart" type="button">Restart</button>
+          </div>
+        </div>
 
-    <section>
-      <div class="label"><span>Record</span><span id="trial-s"></span></div>
-      <form id="trialform" autocomplete="off">
-        <label class="field"><span>What is in front of the camera</span><input id="label" value="LED candle" maxlength="40"></label>
-        <label class="field"><span>Distance from the camera (m)</span><input id="dist" inputmode="decimal" placeholder="for example 1.5">
-          <div class="chips" id="chips"></div>
-        </label>
-        <button id="rec" type="submit"><div class="fill" id="recfill"></div><span id="rectext">Record</span></button>
-      </form>
-      <p class="note">The record keeps the raw images (no zoom, no boxes) on the robot, so we can test other models later.</p>
-    </section>
+        <div>
+          <div class="sec-h"><span>Locomotion</span><span id="w-cmd">0.00 m/s · 0.00 rad/s</span></div>
+          <div class="keys">
+            <span></span>
+            <button id="d-fwd" type="button" title="Walk forward (Z)">
+              <kbd>Z</kbd>
+              <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Walk
+            </button>
+            <span></span>
+            <button id="d-left" type="button" title="Turn left (Q)">
+              <kbd>Q</kbd>
+              <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>Turn L
+            </button>
+            <button id="d-stop" type="button" class="stop" title="Stop walking (S)">
+              <kbd>S</kbd>Stop
+            </button>
+            <button id="d-right" type="button" title="Turn right (D)">
+              <kbd>D</kbd>
+              <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>Turn R
+            </button>
+          </div>
+        </div>
 
-    <section>
-      <div class="label"><span>Pump</span><span>max <span id="maxs" class="num"></span> s</span></div>
-      <div id="pump">OFF</div>
-      <div class="bar" id="pumpbar"><div id="bar"></div></div>
-      <div class="btns"><button id="btn-on" type="button">Pump on</button><button id="btn-off" type="button">Pump off</button></div>
-      <div id="nopin">The pump pin is not connected. The buttons do nothing. See the events below.</div>
-      <p class="note">Any key outside the text fields switches the pump off. It also stops at the time limit, and when this page stops (closed tab, lost Wi-Fi). Pin <span id="pin" class="num"></span>.</p>
-    </section>
+        <div class="water-card">
+          <div class="water-top">
+            <div id="pump">OFF</div>
+            <div class="water-spec">3.0 s burst · <span id="maxs">4.0</span> s max</div>
+          </div>
+          <div class="bar"><div id="bar"></div></div>
+          <div class="w-btns">
+            <button class="go" id="btn-on" type="button">Spray</button>
+            <button class="cut" id="btn-off" type="button">Cut Off</button>
+          </div>
+          <div id="nopin">Pump GPIO not connected. See activity log below.</div>
+        </div>
 
-    <section>
-      <div class="label"><span>Events</span></div>
-      <ul id="events"></ul>
-    </section>
-  </aside>
-</main>
+        <div>
+          <div class="sec-h"><span>Activity</span><span id="pin">GPIO</span></div>
+          <ul class="events" id="events"></ul>
+        </div>
+      </div>
+
+      <!-- TAB 2: Records -->
+      <div class="pane" id="pane-rec">
+        <div>
+          <div class="sec-h"><span>Capture Trial</span><span id="trial-s">10 s</span></div>
+          <form id="trialform" autocomplete="off">
+            <label class="field"><span>Target label</span><input id="label" value="Candle" maxlength="40"></label>
+            <label class="field"><span>Distance (m)</span>
+              <input id="dist" inputmode="decimal" placeholder="1.5">
+              <div class="chips" id="chips"></div>
+            </label>
+            <button id="rec" type="submit"><div class="fill" id="recfill"></div><span id="rectext">Record 10 s</span></button>
+          </form>
+        </div>
+
+        <div>
+          <div class="sec-h"><span>Saved Trials</span><a href="/trials.csv" style="color:var(--ink);text-decoration:none">Export CSV</a></div>
+          <table>
+            <thead><tr>
+              <th class="n">#</th><th>Label</th><th class="n">m</th><th>Zoom</th><th class="n">Found</th><th class="n">Conf</th>
+            </tr></thead>
+            <tbody id="trials"></tbody>
+          </table>
+          <div class="empty" id="noTrials">No trials recorded in this session.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -229,13 +470,50 @@ const zoomName = z => z === "spots" ? "Spots 4×" : `${z}×`;
 const EXP = { auto: "Auto", "0.3ms": "0.3 ms", "1ms": "1 ms", "3ms": "3 ms" };
 let S = null;
 
+function openTab(name) {
+  ["op", "rec"].forEach(k => {
+    $("tab-" + k).classList.toggle("act", k === name);
+    $("pane-" + k).classList.toggle("act", k === name);
+  });
+}
+
+const driveFwd = () => post("/drive", { vx: (S && S.tuning.walk_speed) || 0.25, yaw_rate: 0.0 }).catch(() => {});
+const driveLeft = () => post("/drive", { vx: 0.0, yaw_rate: (S && S.tuning.turn_rate) || 0.3 }).catch(() => {});
+const driveRight = () => post("/drive", { vx: 0.0, yaw_rate: -((S && S.tuning.turn_rate) || 0.3) }).catch(() => {});
+const driveStop = () => post("/drive", { vx: 0.0, yaw_rate: 0.0 }).catch(() => {});
+
+$("estop").onclick = () => post("/stop").catch(() => {});
 $("btn-on").onclick = () => post("/pump/on").catch(() => {});
 $("btn-off").onclick = () => post("/pump/off").catch(() => {});
-document.addEventListener("keydown", e => { if (!e.target.matches("input")) post("/pump/off").catch(() => {}); });
+$("m-manual").onclick = () => post("/mode/manual").catch(() => {});
+$("m-auto").onclick = () => post("/mode/auto").catch(() => {});
+$("btn-restart").onclick = () => post("/mission/restart").catch(() => {});
+$("btn-walk-en").onclick = () => post(S && S.walk_enabled ? "/walk/disable" : "/walk/enable").catch(() => {});
 
-["0.5", "1", "1.5", "2", "2.5", "3", "4"].forEach(d => {
+$("d-fwd").onclick = driveFwd;
+$("d-left").onclick = driveLeft;
+$("d-right").onclick = driveRight;
+$("d-stop").onclick = driveStop;
+
+// AZERTY game controls: Z = walk, Q = turn left, D = turn right, S = stop, Space/Esc = E-STOP
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.code === "Space" || e.key === "Escape") {
+    e.preventDefault();
+    post("/stop").catch(() => {});
+  } else if (!e.repeat) {
+    if (k === "z") driveFwd();
+    else if (k === "q") driveLeft();
+    else if (k === "d") driveRight();
+    else if (k === "s") driveStop();
+  }
+});
+
+["0.5", "1", "1.5", "2", "2.5", "3"].forEach(d => {
   const b = document.createElement("button");
-  b.type = "button"; b.textContent = d; b.onclick = () => { $("dist").value = d; marks(); };
+  b.type = "button"; b.textContent = d;
+  b.onclick = () => { $("dist").value = d; marks(); };
   $("chips").appendChild(b);
 });
 const marks = () => document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("sel", b.textContent === $("dist").value.trim()));
@@ -244,7 +522,7 @@ $("trialform").onsubmit = e => {
   e.preventDefault();
   if (S && S.recording) return;
   post("/trial", { label: $("label").value, distance: $("dist").value })
-    .catch(err => alert("Distance: write a number in metres, for example 1.5"));
+    .catch(() => alert("Enter distance in metres (e.g. 1.5)"));
 };
 
 function seg(el, items, current, labelOf, url, locked) {
@@ -258,61 +536,88 @@ function seg(el, items, current, labelOf, url, locked) {
     });
     el.dataset.items = items.join();
   }
-  el.querySelectorAll("button").forEach(b => { b.classList.toggle("sel", b.dataset.v === String(current)); b.disabled = locked; });
-}
-
-function pct(v) {
-  return `<span class="pct${v >= 50 ? " hi" : ""}">${v} %<b><i style="width:${v}%"></i></b></span>`;
+  el.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("sel", b.dataset.v === String(current));
+    b.disabled = locked;
+  });
 }
 
 function show(s) {
   S = s;
   document.body.classList.remove("lost");
-  $("linktext").textContent = "linked";
+  $("linktext").textContent = "Linked";
   const rec = s.recording;
   document.body.classList.toggle("recording", !!rec);
   document.body.classList.toggle("zoomed", s.zoom !== 1);
 
-  $("recent").innerHTML = `${s.recent_pct}<small>%</small>`;
-  $("recentbar").style.width = s.recent_pct + "%";
-  $("fire").textContent = s.confirmed ? "Fire confirmed" : (s.boxes ? "Box seen, not confirmed" : "No fire");
-  $("fire").className = s.confirmed ? "yes" : (s.boxes ? "seen" : "");
-  $("best").textContent = s.best ?? "–";
-  $("width").textContent = s.width_px === null ? "–" : `${s.width_px} px`;
-  $("fps").textContent = `${s.fps} /s`;
-  $("confirm").textContent = s.confirm;
-  $("minconf").textContent = s.min_conf;
-  $("src").textContent = `${s.source.split("/").pop()} · ${s.model} · zoom ${zoomName(s.zoom)} · exp ${EXP[s.exposure] || s.exposure}`;
+  $("h-legs").textContent = s.legs.linked ? "Online" : "Offline";
+  $("h-legs").className = s.legs.linked ? "ok" : "warn";
+  $("h-policy").textContent = s.walk.policy_mode;
+  const tilt = Math.max(Math.abs(s.legs.roll_deg), Math.abs(s.legs.pitch_deg));
+  $("h-imu").textContent = `${s.legs.roll_deg.toFixed(1)}° / ${s.legs.pitch_deg.toFixed(1)}°`;
+  $("h-imu").className = tilt > 15 ? "hot" : tilt > 8 ? "warn" : "";
+  $("h-fps").textContent = `${s.fps.toFixed(1)} fps`;
+
+  $("src").textContent = `${s.model} · ${zoomName(s.zoom)} · ${EXP[s.exposure] || s.exposure}`;
+  $("fire").textContent = s.confirmed ? `Fire confirmed · ${s.best ?? ""}` : (s.boxes ? `Weak box · ${s.best ?? ""}` : "No fire");
+  $("fire").className = "fire-pill" + (s.confirmed ? " yes" : (s.boxes ? " seen" : ""));
+
+  const t = s.target;
+  $("t-dist").textContent = t.dist_m === null ? "–" : `${t.dist_m.toFixed(2)} m`;
+  $("t-hdg").textContent = t.heading_deg === null ? "–" : `${t.heading_deg >= 0 ? "+" : ""}${t.heading_deg.toFixed(1)}°`;
+  $("t-state").textContent = t.dist_m === null ? "Searching" : (t.aligned && t.in_range ? "Aligned" : (t.aligned ? "Approach" : "Turn"));
+  const dot = $("ruler-dot");
+  if (t.heading_deg === null) {
+    dot.className = "rd";
+  } else {
+    const pct = Math.max(4, Math.min(96, 50 - (t.heading_deg / 30) * 50));
+    dot.style.left = pct + "%";
+    dot.className = "rd " + (t.aligned ? "aligned" : "active");
+  }
+
+  $("m-manual").className = s.mode === "manual" ? "sel" : "";
+  $("m-auto").className = s.mode === "auto" ? "auto" : "";
+  $("m-sprays").textContent = s.mission.reason ? s.mission.reason : `${s.mission.sprays} spray${s.mission.sprays === 1 ? "" : "s"} · -16° · 1.95 m`;
+  document.querySelectorAll("#m-states span").forEach(el => {
+    const cur = s.mode === "auto" && el.dataset.s === s.mission.state;
+    el.className = cur ? `cur ${s.mission.state}` : "";
+  });
+  $("walk-tag").textContent = s.walk_enabled ? "ENABLED" : "BENCH";
+  $("walk-tag").className = s.walk_enabled ? "on" : "off";
+
+  $("w-cmd").textContent = `${s.walk.vx >= 0 ? "+" : ""}${s.walk.vx.toFixed(2)} m/s · ${s.walk.yaw_rate >= 0 ? "+" : ""}${s.walk.yaw_rate.toFixed(2)} rad/s`;
+  $("d-fwd").classList.toggle("act", s.mode === "manual" && s.walk.vx > 0.05);
+  $("d-left").classList.toggle("act", s.mode === "manual" && s.walk.yaw_rate > 0.05);
+  $("d-right").classList.toggle("act", s.mode === "manual" && s.walk.yaw_rate < -0.05);
+
+  $("pump").textContent = s.pump_on ? `${s.on_s.toFixed(1)} s` : "OFF";
+  $("pump").className = s.pump_on ? "on" : "";
+  $("bar").style.width = s.pump_on ? Math.min(100, 100 * s.on_s / s.max_spray_s) + "%" : "0";
+  $("maxs").textContent = s.max_spray_s.toFixed(1);
+  $("pin").textContent = s.pump_pin.startsWith("NOT") ? "Disconnected" : s.pump_pin;
+  $("nopin").style.display = s.pump_pin.startsWith("NOT") ? "block" : "none";
+
+  seg($("models"), s.models, s.model, v => v, "/model/", !!rec);
+  seg($("zooms"), s.zooms, s.zoom, zoomName, "/zoom/", !!rec);
+  seg($("exps"), s.exposures, s.exposure, v => EXP[v] || v, "/exposure/", !!rec);
 
   $("trial-s").textContent = `${s.trial_s} s`;
   $("rec").disabled = !!rec;
   $("rectext").textContent = rec ? `Recording ${rec.n} · ${rec.left.toFixed(1)} s` : `Record ${s.trial_s} s`;
   $("recfill").style.width = rec ? `${100 * (1 - rec.left / s.trial_s)}%` : "0";
 
-  seg($("models"), s.models, s.model, v => v, "/model/", !!rec);
-  seg($("zooms"), s.zooms, s.zoom, zoomName, "/zoom/", !!rec);
-  seg($("exps"), s.exposures, s.exposure, v => EXP[v] || v, "/exposure/", !!rec);
-
-  $("pump").innerHTML = s.pump_on ? `ON ${s.on_s.toFixed(1)}<small>s</small>` : "OFF";
-  $("pump").className = s.pump_on ? "on" : "";
-  $("bar").style.width = s.pump_on ? Math.min(100, 100 * s.on_s / s.max_spray_s) + "%" : "0";
-  $("maxs").textContent = s.max_spray_s;
-  $("pin").textContent = s.pump_pin;
-  $("nopin").style.display = s.pump_pin.startsWith("NOT") ? "block" : "none";
-
   $("noTrials").style.display = s.trials.length ? "none" : "block";
-  const html = s.trials.map(t => `<tr>
-    <td class="n d">${t.n}</td><td class="d num">${t.time}</td><td class="lab">${esc(t.label)}</td><td class="n">${t.distance_m || "–"}</td>
-    <td>${esc(t.model)}</td><td class="n">${zoomName(t.zoom)}</td><td class="d">${EXP[t.exposure] || esc(t.exposure)}</td>
-    <td class="n">${pct(t.found_pct)}</td><td class="n">${t.confirmed_pct} %</td><td class="n">${t.weak_pct} %</td>
-    <td class="n">${t.conf_median === "" ? "–" : t.conf_median}</td><td class="n">${t.width_px_median === "" ? "–" : t.width_px_median}</td></tr>`).join("");
+  const html = s.trials.map(r => `<tr>
+    <td class="n">${r.n}</td><td>${esc(r.label)}</td><td class="n">${r.distance_m || "–"}</td>
+    <td>${zoomName(r.zoom)}</td><td class="n">${r.found_pct}%</td><td class="n">${r.conf_median === "" ? "–" : r.conf_median}</td>
+  </tr>`).join("");
   if ($("trials").dataset.html !== html) { $("trials").innerHTML = html; $("trials").dataset.html = html; }
   $("events").innerHTML = s.events.map(e => `<li>${esc(e)}</li>`).join("");
 }
-// 4 requests per second: they show the state and keep the pump alive (the robot stops it 1 s after the last one)
+
 setInterval(() => fetch("/state").then(r => r.json()).then(show).catch(() => {
   document.body.classList.add("lost");
-  $("linktext").textContent = "no link";
+  $("linktext").textContent = "Disconnected";
 }), 250);
 </script>
 </body>

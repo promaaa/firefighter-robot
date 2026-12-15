@@ -130,12 +130,13 @@ def test_selftest_stops_on_bad_voltage(capsys, monkeypatch):
     assert "Step 2 FAIL" in out and "Step 3 SKIP" in out and "Step 7 PASS" in out
 
 
-def test_walk_bridge_start_kick():
+def test_walk_bridge_start_kick(monkeypatch):
     """From a stand, a forward command gets at least KICK_VX for KICK_S, so the policy starts to step."""
     import json
     import socket
     import time
     import walk_bridge as wb
+    monkeypatch.setattr(wb, "KICK_S", 0.5)
     g = wb.AimGamepad(port=0)
     g.start_udp()
     tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

@@ -237,3 +237,27 @@ def test_panel_record_and_zoom(monkeypatch, tmp_path):
     p.set_zoom("spots")
     assert p.zoom == "spots" and panel.zoom(rgb, "spots") is rgb  # the detector zooms on the spots itself
     p.close()
+
+
+def test_panel_mode_drive_tuning_and_estop():
+    import argparse
+    import panel
+    p = panel.Panel(argparse.Namespace(source="video:none", mock=True))
+    try:
+        st = p.state()
+        assert st["mode"] == "manual" and st["walk"]["policy_mode"] == "STAND (stopturn)"
+        assert st["max_spray_s"] == 4.0 and st["tuning"]["max_spray"] == 3.0
+        p.set_drive(0.0, 0.3)
+        assert p.state()["walk"]["policy_mode"] == "TURN (stopturn)"
+        p.set_drive(0.25, 0.0)
+        assert p.state()["walk"]["policy_mode"] == "WALK (viblift)"
+        p.set_tuning(pitch_deg=-12.0, standoff=1.8, max_spray=2.5)
+        st = p.state()
+        assert st["tuning"]["pitch_deg"] == -12.0 and st["tuning"]["standoff"] == 1.8 and st["tuning"]["max_spray"] == 2.5
+        p.set_mode("auto")
+        assert p.state()["mode"] == "auto" and p.state()["mission"]["state"] == "SEARCH"
+        p.emergency_stop()
+        st = p.state()
+        assert st["mode"] == "manual" and not st["pump_on"] and st["walk"]["vx"] == 0.0 and st["walk"]["yaw_rate"] == 0.0
+    finally:
+        p.close()

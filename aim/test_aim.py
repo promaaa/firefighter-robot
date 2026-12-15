@@ -341,3 +341,34 @@ def test_robot_setup_uses_the_lens_calibration(tmp_path, monkeypatch):
     k = run.robot_setup("F3")[0]["cameras"]["rgb"]["K"]
     assert (k.fx, k.fy, k.cx, k.cy) == (301.0, 302.0, 318.5, 243.0)
     assert CONCEPTS["F3"]["cameras"]["rgb"]["K"].cx == 320  # the shared concept stays as it was
+
+
+def test_f3_fixed_head_turn_in_place_walk_straight_and_short_spray():
+    """F3 uses a fixed straight head, turns in place (vx=0 -> stopturn), walks straight (yaw=0 -> viblift), and sprays <= 3 s."""
+    cfg = CONCEPTS["F3"]
+    ctl = Controller(cfg)
+    rng = np.random.default_rng(0)
+    fire = np.array([2.5, 1.0, 0.0])  # ~22 deg left, 2.69 m away
+    x, y, yaw, dt = 0.0, 0.0, 0.0, 0.1
+    cmds = []
+    for i in range(250):
+        t = i * dt
+        dets = fake_detections(cfg, "rgb", 0.0, 0.0, (x, y, yaw), fire, t, rng, p_miss=0, p_outlier=0)
+        cmd = ctl.step(t, dets, (x, y, yaw, 0.0, 0.0), 0.0, 0.0)
+        cmds.append(cmd)
+        yaw += cmd.yaw_rate * dt
+        x += cmd.vx * math.cos(yaw) * dt
+        y += cmd.vx * math.sin(yaw) * dt
+        if cmd.state == "VERIFY":
+            break
+    # Fixed straight head: pan and tilt stay 0
+    assert all(c.pan == 0.0 and c.tilt == 0.0 for c in cmds)
+    # Divided policy contract: never walk and turn at the same time
+    assert all(c.vx == 0.0 for c in cmds if abs(c.yaw_rate) > 0.05)
+    assert all(c.yaw_rate == 0.0 for c in cmds if c.vx > 0.0)
+    # Actually turned in place, walked straight, aimed, sprayed, and stopped spraying within 3.0 s
+    assert any(c.vx == 0.0 and c.yaw_rate > 0.1 for c in cmds)
+    assert any(c.vx > 0.1 and c.yaw_rate == 0.0 for c in cmds)
+    spray_ticks = [c for c in cmds if c.pump_on]
+    assert spray_ticks and len(spray_ticks) * dt <= ctl.cc.max_spray + 0.15
+    assert cmds[-1].state == "VERIFY" and not cmds[-1].pump_on

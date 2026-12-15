@@ -49,6 +49,19 @@ def step_toward(current, goal, max_step):
     return current + min(max(goal - current, -max_step), max_step)
 
 
+class FixedHead:
+    """Fixed camera and straight nozzle (no pan-tilt servos): always reports the fixed (pan, tilt) angles."""
+
+    def __init__(self, pan=0.0, tilt=0.0):
+        self.pan, self.tilt, self.volt = pan, tilt, None
+
+    def move(self, goals, dt):
+        pass
+
+    def read(self):
+        return self.pan, self.tilt
+
+
 class MockServos:
     """Two servos that move to the goal at their maximum speed."""
 
@@ -133,7 +146,9 @@ def _stop(*_):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--mock", action="store_true", help="no hardware: simulated servos and pump")
+    ap.add_argument("--mock", action="store_true", help="no hardware: simulated servos/head and mock pump")
+    ap.add_argument("--servos", action=argparse.BooleanOptionalAction, default=bool(_A.get("servos", False)),
+                    help="drive ST3215 pan-tilt servos (default: config.toml [actuator] servos; --no-servos = fixed head, pump only)")
     ap.add_argument("--pump-file", help="with --mock: keep the mock pump pin in this file (launch.py --sim)")
     ap.add_argument("--servo-port", default=_A["servo_port"])
     ap.add_argument("--calib", help="calibration JSON, same keys as DEFAULT_CALIB (overrides config.toml)")
@@ -145,9 +160,17 @@ def main():
             calib = {k: dict(DEFAULT_CALIB[k], **v) for k, v in json.load(f).items()}
     from pump import open_pump  # robot/pump.py
     signal.signal(signal.SIGTERM, _stop)
-    servos = MockServos(calib) if a.mock else Servos(calib, a.servo_port)
+    if not a.servos:
+        servos = FixedHead(0.0, math.radians(float(_A.get("fixed_tilt_deg", 0.0))))
+        mode = "fixed-head (pump mock)" if a.mock else "fixed-head (pump GPIO)"
+    elif a.mock:
+        servos = MockServos(calib)
+        mode = "mock servos + pump"
+    else:
+        servos = Servos(calib, a.servo_port)
+        mode = "hardware servos + pump"
     pump = open_pump(a.mock, a.pump_file, log=lambda m: print(m, file=sys.stderr))
-    print(f"actuator_node: {'mock' if a.mock else 'hardware'}, commands on udp {CMD_PORT}, feedback to {FEEDBACK_PORTS}", file=sys.stderr)
+    print(f"actuator_node: {mode}, commands on udp {CMD_PORT}, feedback to {FEEDBACK_PORTS}", file=sys.stderr)
     try:
         run(servos, pump, calib, a.seconds)
     except KeyboardInterrupt:

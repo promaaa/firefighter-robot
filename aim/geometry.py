@@ -82,10 +82,53 @@ CONCEPTS = {
 # 0.42 L/min, v0 = 10.0 m/s at 22.2 V (10.6 m/s at 24 V), drag 0.11 1/m. Not measured: the jet test (robot/bench.py pump)
 # gives the real v0 for robot/config.toml [aim.controller]. Tanks: 0.749 L usable of 0.781 L / 0.42 L/min = 107 s of pump time.
 CONCEPTS["F2"] = dict(CONCEPTS["F1"], controller=dict(CONCEPTS["F1"]["controller"], v0=10.0, tank_time=0.749 / (0.42 / 60)))
-# Design F3 (docs/design.md): F2 without tanks. A pushed trolley carries the bag and the pump, a 3 m hose with two check
-# valves feeds the nozzle (docs/hardware/water.md): 0.41 L/min, v0 = 9.6 m/s at 22.2 V. Same pan-tilt, camera and nozzle.
-# Bag: 1.95 L usable / 0.41 L/min = 285 s of pump time.
-CONCEPTS["F3"] = dict(CONCEPTS["F2"], controller=dict(CONCEPTS["F2"]["controller"], v0=9.6, tank_time=1.95 / (0.41 / 60)))
+# Design F3 (docs/design.md, README.md): water trolley with fixed straight nozzle and fixed camera on a central mast
+# (no pan-tilt servos). Both nozzle and camera are centred laterally (y = 0); camera sits ~16 cm above the torso top
+# on a manually tiltable mast, nozzle sits straight at the front of the torso top (~3 cm above the frame).
+# The robot turns its whole body in place to aim (real_clamp12_stopturn) and walks straight (real_clamp12_viblift).
+# Short 3 s spray bursts (pump safety backstop 4 s in robot/config.toml) avoid putting water everywhere.
+# At nozzle height ~0.82 m and fixed_tilt = 0 (straight), v0 = 4.8 m/s (trolley potentiometer) lands at ~1.9 m.
+CONCEPTS["F3"] = dict(
+    CONCEPTS["F2"],
+    nozzle=(0.120, 0.0, -0.030),  # straight nozzle centred at front of top frame (z ~ T + 0.033 m)
+    cameras={
+        "rgb": dict(
+            mount="tilt",
+            pos=(0.040, 0.0, 0.100),  # Arducam B0201 centred on the vertical mast above the nozzle (z ~ T + 0.163 m)
+            pitch=-math.radians(16),
+            yaw=0.0,
+            K=intrinsics_from_fov(640, 480, 67.8),
+        )
+    },
+    controller=dict(
+        CONCEPTS["F2"]["controller"],
+        v0=4.8,
+        fixed_head=True,
+        fixed_tilt=0.0,
+        turn_in_place=True,
+        turn_vx=0.0,
+        walk_speed=0.25,
+        back_speed=0.0,  # no backward walking policy
+        search_yaw_rate=0.3,
+        max_yaw_rate=0.5,
+        turn_min_yaw=0.15,
+        heading_tol=math.radians(12),
+        aim_heading_tol=math.radians(6),
+        spray_heading_tol=math.radians(10),
+        scan_pan=0.0,
+        scan_still=1.5,
+        search_tilt=0.0,
+        sweep=0.0,
+        standoff=1.95,
+        min_range=0.7,
+        max_range=4.0,
+        max_spray=3.0,
+        overspray=0.5,
+        gone_frames=10,
+        verify_time=3.0,
+        tank_time=1.95 / (0.41 / 60),
+    ),
+)
 CONCEPTS |= {
     "E": dict(  # nozzle and valve on a pan-tilt, cameras on a fixed mast (pod 6 deg down, RGB 14 deg more)
         pivot=(0.0, 0.0, T + 0.095),

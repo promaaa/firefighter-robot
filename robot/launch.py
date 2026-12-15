@@ -37,8 +37,9 @@ from robot_config import CONF, HOST, ROOT, path
 PORTS, L = CONF["ports"], CONF["launch"]
 
 
-def _pdeathsig():  # each node gets SIGTERM when launch.py dies, so no node runs on without its supervisor
-    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # 1 = PR_SET_PDEATHSIG
+def _pdeathsig():  # each node gets SIGTERM when launch.py dies, so no node runs on without its supervisor (Linux only)
+    if sys.platform == "linux":
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # 1 = PR_SET_PDEATHSIG
 
 
 def kind(m):

@@ -67,7 +67,14 @@ class ControllerConfig:
     back_speed: float = 0.25  # m/s, step back without turning when the fire is too close. Same size as walk_speed: a slower command may not move the robot. Backward walking is not tested
     turn_gain: float = 1.5  # 1/s, yaw rate per radian of heading error
     max_yaw_rate: float = 0.6  # rad/s
+    turn_min_yaw: float = 0.15  # rad/s, minimum turn-in-place yaw rate (above SwitchingWalkPolicy MIN_TURN = 0.05)
     abort_tilt: float = 0.6  # rad, torso roll or pitch: the robot is falling. ABORT: pump off, stop, hold (the walking side damps)
+    # Fixed-head & divided-policy (viblift + stopturn) mode. Defaults off so legacy pan-tilt concepts A, B, E, F1, F2 behave as before.
+    fixed_head: bool = False  # True: camera & nozzle are fixed (no pan-tilt servos); aim by turning the whole body
+    fixed_tilt: float = 0.0  # rad, fixed nozzle elevation when fixed_head=True (0 = straight horizontal)
+    turn_in_place: bool = False  # True: turn in place (vx=0 -> stopturn) until aligned, then walk straight (yaw_rate=0 -> viblift)
+    aim_heading_tol: float = math.radians(6)  # rad, heading tolerance to stop turning and start walking or spraying
+    spray_heading_tol: float = math.radians(10)  # rad, heading tolerance kept while spraying (wider than aim_heading_tol for sway)
     # Mission mode. The defaults switch it off, so concepts A, B and E behave as before.
     scan_pan: float = 0.0  # rad, pan amplitude of the search scan (sine), 0 = no scan
     scan_period: float = 7.0  # s, one scan cycle
@@ -113,6 +120,7 @@ class Controller:
     areas: list = field(default_factory=list)  # (image time, box area) of the tracked target while spraying
     target_pump: float = 0.0  # s of pump time on the current target
     checked: bool = False  # the response check of the current target is done
+    _turning: bool = False  # hysteresis flag for turn_in_place in APPROACH
 
     def __post_init__(self):
         if self.cc is None:
@@ -130,12 +138,28 @@ class Controller:
         return [float(np.interp(ts, h[:, 0], h[:, k])) for k in range(1, 8)]
 
     def _walk(self, vx, yaw_rate):
-        """Walk command the BHL policy can follow: no turn on the spot, no turn while stepping back."""
+        """Walk command the walking policy can follow.
+
+        With turn_in_place=True (divided policy: real_clamp12_viblift + real_clamp12_stopturn):
+        turning in place sends vx=0 (selects stopturn), walking straight sends yaw_rate=0 (selects viblift).
+        Legacy BHL policy (turn_in_place=False): no turn on the spot, adds turn_vx while turning.
+        """
         if vx < 0:
             return vx, 0.0
+        if self.cc.turn_in_place:
+            if abs(yaw_rate) > self.cc.turn_eps and vx == 0.0:
+                return 0.0, yaw_rate
+            return vx, 0.0 if abs(yaw_rate) <= self.cc.turn_eps else yaw_rate
         if abs(yaw_rate) > self.cc.turn_eps:
             return max(vx, self.cc.turn_vx), yaw_rate
         return vx, 0.0 if vx == 0 else yaw_rate
+
+    def _turn_rate(self, heading):
+        """Turn-in-place yaw rate toward heading, clipped to [turn_min_yaw, max_yaw_rate] in magnitude."""
+        raw = _clip(self.cc.turn_gain * heading, (-self.cc.max_yaw_rate, self.cc.max_yaw_rate))
+        if abs(raw) < self.cc.turn_min_yaw:
+            return math.copysign(self.cc.turn_min_yaw, heading)
+        return raw
 
     hold: tuple = None  # last commanded (pan, tilt): CHECK and DONE hold it, never the measured angles
 
@@ -144,6 +168,9 @@ class Controller:
         if state == "SEARCH":
             self.filter = TargetFilter()
             self.seen.clear()
+            self._turning = False
+        elif state != "APPROACH":
+            self._turning = False
         # from AIM to CHECK (VERIFY) the filter keeps its fire: another fire cannot take over the target
         self.filter.reset_after = math.inf if state in ("AIM", "SPRAY", "CHECK", "VERIFY") else TargetFilter.reset_after
 
@@ -219,12 +246,18 @@ class Controller:
         if target is not None and cc.sweep and self.state == "SPRAY":  # sweep the base of the fire along the line of sight
             k = 1 + cc.sweep / max(dist, 0.1) * math.sin(2 * math.pi * (now - self.spray_start) / cc.sweep_period)
             target = np.array([target[0] * k, target[1] * k, target[2]])
-        aim = self.aim = solve_aim(cfg, target, cc.v0, cc.drag, att=att) if target is not None else None
+        aim = self.aim = solve_aim(cfg, target, cc.v0, cc.drag, att=att) if (target is not None and not cc.fixed_head) else None
         heading = math.atan2(target[1], target[0]) if target is not None else 0.0
-        in_range = aim is not None and aim.in_range and cc.min_range <= dist <= cc.max_range
-        on_target = aim is not None and abs(pan - aim.pan) < cc.aim_tol and abs(tilt - aim.tilt) < cc.aim_tol
+        if cc.fixed_head:
+            in_range = target is not None and cc.min_range <= dist <= cc.max_range
+            tol = cc.spray_heading_tol if self.state == "SPRAY" else cc.aim_heading_tol
+            on_target = target is not None and abs(heading) <= tol
+        else:
+            in_range = aim is not None and aim.in_range and cc.min_range <= dist <= cc.max_range
+            on_target = aim is not None and abs(pan - aim.pan) < cc.aim_tol and abs(tilt - aim.tilt) < cc.aim_tol
         fresh = age <= cc.max_age + (cc.overspray if self.state == "SPRAY" else 0.0)
         safe = in_range and on_target and fresh and steady
+        head = (0.0, cc.fixed_tilt) if cc.fixed_head else None
 
         s = self.state
         if s == "SEARCH":
@@ -234,27 +267,43 @@ class Controller:
             elif now - self.t_state >= cc.search_time:
                 self._end(now, "search found no fire")
             ts = now - self.t_state
-            pan = cc.scan_pan * math.sin(2 * math.pi * ts / cc.scan_period) if cc.scan_pan else 0.0
+            pan_cmd = 0.0 if cc.fixed_head else (cc.scan_pan * math.sin(2 * math.pi * ts / cc.scan_period) if cc.scan_pan else 0.0)
+            tilt_cmd = cc.fixed_tilt if cc.fixed_head else cc.search_tilt
             walk = self._walk(0.0, cc.search_yaw_rate) if ts >= cc.scan_still else (0.0, 0.0)
-            return Command(pan, cc.search_tilt, False, *walk, s)
+            return Command(pan_cmd, tilt_cmd, False, *walk, s)
 
         if s in ("APPROACH", "AIM") and age > cc.lost_time:
             self._go("SEARCH", now)
-            return Command(0.0, cc.search_tilt, False, 0.0, 0.0, s)
+            return Command(*(head or (0.0, cc.search_tilt)), False, 0.0, 0.0, s)
 
         if s == "APPROACH":
             # hysteresis: step back past the limits by a margin, so AIM and SPRAY do not stop for small range changes
-            close = dist < cc.min_range + cc.range_margin or aim.reason == "too close" or \
-                (aim.in_range and aim.tilt < cfg["tilt_limits"][0] + cc.tilt_margin)
-            if close:
+            if cc.fixed_head:
+                close = dist < cc.min_range + cc.range_margin
+            else:
+                close = dist < cc.min_range + cc.range_margin or aim.reason == "too close" or \
+                    (aim.in_range and aim.tilt < cfg["tilt_limits"][0] + cc.tilt_margin)
+            if close and cc.back_speed > 0:
                 vx, yaw_rate = -cc.back_speed, 0.0
-            elif in_range and dist <= cc.standoff:  # off-centre is fine: the pan-tilt turns, not the body
+            elif in_range and dist <= cc.standoff:
                 vx, yaw_rate = 0.0, 0.0
                 self._go("AIM", now)
-            else:  # too far, or outside the pan limits: walk an arc toward the fire
+            elif cc.turn_in_place:
+                # Divided policy: turn in place (stopturn, vx=0) until aligned, then walk straight (viblift, yaw_rate=0)
+                if abs(heading) > cc.heading_tol:
+                    self._turning = True
+                elif abs(heading) <= cc.aim_heading_tol:
+                    self._turning = False
+                if self._turning:
+                    vx, yaw_rate = 0.0, self._turn_rate(heading)
+                else:
+                    vx, yaw_rate = cc.walk_speed, 0.0
+            else:  # legacy pan-tilt / BHL policy: walk an arc toward the fire
                 yaw_rate = _clip(cc.turn_gain * heading, (-cc.max_yaw_rate, cc.max_yaw_rate))
                 vx = cc.walk_speed if abs(heading) <= cc.heading_tol else cc.turn_vx
             vx, yaw_rate = self._walk(vx, yaw_rate)
+            if cc.fixed_head:
+                return Command(*head, False, vx, yaw_rate, s)
             # look at the fire so a camera on the pan-tilt keeps it in view, centred when it has a pitch on the part
             look = math.atan2(target[2] - cfg["pivot"][2], dist)
             cam = next(iter(cfg["cameras"].values()))
@@ -263,9 +312,18 @@ class Controller:
             return Command(_clip(heading, cfg["pan_limits"]), _clip(look, cfg["tilt_limits"]), False, vx, yaw_rate, s)
 
         if s == "AIM":
-            if not in_range:
+            if not in_range or (cc.fixed_head and dist > cc.standoff + cc.range_margin):
                 self._go("APPROACH", now)
-            elif safe:
+                return Command(*(head or (aim.pan, aim.tilt)), False, 0.0, 0.0, s)
+            if cc.fixed_head:
+                if abs(heading) > cc.aim_heading_tol:
+                    vx, yaw_rate = self._walk(0.0, self._turn_rate(heading))
+                    return Command(*head, False, vx, yaw_rate, s)
+                if safe:
+                    self._go("SPRAY", now)
+                    self.spray_start, self.sprays = now, self.sprays + 1
+                return Command(*head, False, 0.0, 0.0, s)
+            if safe:
                 self._go("SPRAY", now)
                 self.spray_start, self.sprays = now, self.sprays + 1
             return Command(aim.pan, aim.tilt, False, 0.0, 0.0, s)
@@ -281,12 +339,15 @@ class Controller:
                 return Command(*self.hold, False, 0.0, 0.0, s)
 
         if s == "SPRAY":
+            cmd_head = head or (aim.pan, aim.tilt)
             if self.missed >= cc.gone_frames or now - self.spray_start >= cc.max_spray:
                 self._go("VERIFY" if cc.verify_time else "CHECK", now)
-                return Command(aim.pan, aim.tilt, False, 0.0, 0.0, s)
+                return Command(*cmd_head, False, 0.0, 0.0, s)
             if not in_range:
                 self._go("APPROACH", now)
-            return Command(aim.pan, aim.tilt, safe and self.state == "SPRAY", 0.0, 0.0, s)
+            elif cc.fixed_head and abs(heading) > cc.spray_heading_tol:
+                self._go("AIM", now)
+            return Command(*cmd_head, safe and self.state == "SPRAY", 0.0, 0.0, s)
 
         if s == "VERIFY":  # watch the sprayed fire: spray again when it shows, next fire when it stays out
             if self.confirmed(now):
