@@ -109,6 +109,7 @@ To run the real robot, follow [docs/board_setup.md](docs/board_setup.md): SSH, i
 | [docs/board_setup.md](docs/board_setup.md) | Step-by-step setup of the ROCK 3C and the first hardware tests |
 | [robot](robot/README.md) | Launcher, camera node, pump, bench tests, board installer |
 | [legs](legs/README.md) | CAN driver, calibration, IMU, walking policy loop, joint identification |
+| [RobotAPI](RobotAPI/README.md) | Python API for vision programs (`move("forward", 2)`, then look again), with a walking simulation. An alternative to `aim/run.py` + `legs/run_policy.py`; run only one of them at a time |
 | [aim](aim/README.md) | Fire position, jet arc, mission states |
 | [actuators](actuators/README.md) | Pan-tilt and pump node, walk command bridge |
 | [vision](vision/README.md) | Fire detector: data, training, export, board models, camera tests |

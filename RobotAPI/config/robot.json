@@ -1,0 +1,35 @@
+{
+ "_comment": "Robot settings of the server. Restart the server after a change.",
+ "bitrate": 500000,
+ "socketcan": "",
+ "walk_policy": "real_clamp12_viblift",
+ "turn_policy": "real_clamp12_stopturn8c",
+ "tilt_stop_deg": 30.0,
+ "battery_stop_v": 21.5,
+ "align_max_deg": 10.0,
+ "start_tilt_max_deg": 15.0,
+ "imu": {
+  "sensor": "bmi088",
+  "bus": 3,
+  "axes": [
+   "+y",
+   "-x",
+   "+z"
+  ],
+  "out_hz": 200
+ },
+ "joints": [
+  {"name": "leg_left_hip_roll_joint", "node": 1, "sign": -1},
+  {"name": "leg_left_hip_yaw_joint", "node": 3, "sign": -1},
+  {"name": "leg_left_hip_pitch_joint", "node": 5, "sign": -1},
+  {"name": "leg_left_knee_pitch_joint", "node": 7, "sign": -1, "bends": -1},
+  {"name": "leg_left_ankle_pitch_joint", "node": 11, "sign": -1},
+  {"name": "leg_left_ankle_roll_joint", "node": 13, "sign": -1},
+  {"name": "leg_right_hip_roll_joint", "node": 2, "sign": -1},
+  {"name": "leg_right_hip_yaw_joint", "node": 4, "sign": -1},
+  {"name": "leg_right_hip_pitch_joint", "node": 6, "sign": -1},
+  {"name": "leg_right_knee_pitch_joint", "node": 8, "sign": -1, "bends": 1},
+  {"name": "leg_right_ankle_pitch_joint", "node": 12, "sign": -1},
+  {"name": "leg_right_ankle_roll_joint", "node": 14, "sign": -1}
+ ]
+}

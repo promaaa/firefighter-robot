@@ -1,0 +1,4 @@
+logs/
+__pycache__/
+# zero values of this robot (made by tools/import_zero.py)
+config/zero.json

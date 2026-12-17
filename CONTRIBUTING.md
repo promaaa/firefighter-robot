@@ -10,6 +10,7 @@ This page tells each team member where to put their work and their results, so t
 | Aim and water jet | `aim/`, `sim/water/` | `sim/water/results/` | `aim/README.md` |
 | Fire detector and camera | `vision/` | `vision/results/` | `docs/plan/vision.md` |
 | Robot programs on the ROCK 3C | `robot/`, `actuators/` | `robot/results/` | `robot/README.md` (bring-up) |
+| Robot API for vision programs | `RobotAPI/` | `RobotAPI/README.md` (status table) | `RobotAPI/README.md` |
 | Mission simulation | `sim/mission/` | `sim/mission/results/` | `sim/README.md` |
 | Mechanics and wiring | `cad/` (hardware team), `docs/hardware/` | `docs/hardware/` | `docs/design.md`, `docs/hardware/` |
 
