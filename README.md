@@ -9,13 +9,17 @@
 
 **Our course prototype: a small humanoid that finds a candle fire, walks to it and sprays water on it.**
 
-Team SOBANG · Seoul National University · ASMR 2026 · final demo on 10 December 2026
+Team SOBANG · Seoul National University · ASMR 2026 · final demo on 18 December 2026: candle out
 
 [![Board](https://img.shields.io/badge/ROCK%203C-RK3566%20NPU-2f6690?style=flat-square)](docs/board_setup.md)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![License MIT](https://img.shields.io/badge/code-MIT-6e7781?style=flat-square)](LICENSE)
 
 [Design](docs/design.md) &nbsp;·&nbsp; [Run it on the robot](docs/board_setup.md)
+
+<img src="docs/img/hero.webp" alt="Animation: a red humanoid robot walks up to burning steel letters that spell 소방, firefighting, stops, and sprays water until the last flame goes out." width="100%">
+
+<sub><i>Sobang</i> (소방) means firefighting in Korean. Animation of the full CAD. A trained policy (<a href="policies/s2r_dr050">s2r_dr050</a>) walks the robot in MuJoCo. The fire and the water are illustrations.</sub>
 
 <table>
   <tr>
@@ -30,17 +34,36 @@ Team SOBANG · Seoul National University · ASMR 2026 · final demo on 10 Decemb
   </tr>
 </table>
 
-<sub>Blender renders of the full CAD, <a href="cad/SOBANG-I_Full_Assembly.step">cad/SOBANG-I_Full_Assembly.step</a>. The real robot is not complete yet. We placed the camera module by hand, because its STL files have no position.</sub>
+<sub>Blender renders of the full CAD, <a href="cad/SOBANG-I_Full_Assembly.step">cad/SOBANG-I_Full_Assembly.step</a>. We placed the camera module by hand, because its STL files have no position.</sub>
 
 </div>
 
 ## About
 
-This repository holds the code, models and documents of our ASMR 2026 course project. We build a prototype and show it at the final demo. It is not a product.
+This repository holds the code, models and documents of our ASMR 2026 course project. We built a prototype and showed it at the final demo. It is not a product.
 
-The robot uses our own legs, inspired by the Berkeley Humanoid Lite, a small open-source biped. On top, we add a torso with the computer and the batteries. The camera and the water nozzle are fixed on the robot at a set angle, so the robot turns its whole body to aim. The water and the pump stay on a small trolley that a teammate pushes behind the robot. A thin hose goes from the trolley to the nozzle. A potentiometer on the trolley sets the pump speed by hand.
+The robot uses our own legs, inspired by the Berkeley Humanoid Lite, a small open-source biped. On top, we add a torso with the computer and the batteries. The camera and the water nozzle are fixed on the robot at a set angle, so the robot turns its whole body to aim. The robot carries no water: the water and the 24 V pump stay beside it, on the floor and on its safety harness. A thin hose goes from the pump to the nozzle. The software switches the pump on and off, and a potentiometer sets the pump speed by hand.
 
-At the demo, the robot must find a candle, walk to it, aim and put it out.
+At the final demo on 18 December 2026, the robot walked in its safety harness to a real candle, stopped and sprayed it until the flame went out. It did this in automatic mode and in manual mode.
+
+## Demo
+
+<img src="docs/img/demo-extinguish.webp" alt="The real robot stands in its wheeled harness on the right. Water drops land on a black cloth around a burning candle on the left, until the flame goes out. An inset shows the candle larger." width="100%">
+
+<sub><b>Final demo, 18 December 2026.</b> The robot sprays the candle until the flame goes out. The inset is a zoom of the same video.</sub>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/demo-walk.webp" alt="The robot walks straight toward the camera on a lab floor, inside its wheeled harness, then stops and stands still." width="100%"></td>
+    <td width="50%"><img src="docs/img/demo-turn.webp" alt="The robot turns with small steps, from a front view to a full side view, inside its wheeled harness." width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Walk and stop</b>, lab test</sub></td>
+    <td align="center"><sub><b>Turn</b>, lab test</sub></td>
+  </tr>
+</table>
+
+<sub>All clips run at real speed. The robot wears its safety harness.</sub>
 
 ## Current state
 
@@ -51,9 +74,9 @@ At the demo, the robot must find a candle, walk to it, aim and put it out.
 | Walking | measured on board | `real_clamp12` (also `real_clamp9`, `real_clamp6`) walked on the real robot in a harness (25 Nov), with the 50 Hz Radxa loop and a torque clamp. Training environment and results: [sim/locomotion/results/real_walk.md](sim/locomotion/results/real_walk.md). |
 | Aiming and full missions | tested in simulation | All fires out in 8 of 50 random missions, 37 of 102 fires out. |
 | Water jet | tested in simulation | The model gives 9.6 m/s at the 1.0 mm nozzle, a reach of 2.7 to 5.1 m and 4.8 min of spray from a 2 L bag. |
-| Water trolley | planned | 2 L bag, pump and battery on a pushed pole, a hose to the fixed nozzle. |
+| Water system | measured on board | DWP-4265 24 V pump beside the robot, a hose to the fixed nozzle, on/off control from the software. It put out the candle at the final demo. The [trolley design](docs/hardware/trolley.md) is planned. |
 | Torso CAD for the trolley design | planned | The full robot CAD is in [`cad/`](cad/). The camera module is in pull request 7 and has no position in the assembly yet. |
-| Real fire test | planned | |
+| Real fire test | measured on board | The robot put out one real candle in automatic mode and in manual mode (18 Dec), in its harness and in a dark room. We did not measure a success rate over many runs. |
 
 ## How it works
 
@@ -66,7 +89,7 @@ At the demo, the robot must find a candle, walk to it, aim and put it out.
 2. **Detect.** [`vision/detector.py`](vision/detector.py) runs YOLO11n at 416 × 320. On the board it uses the INT8 model on the NPU. On a laptop it uses the ONNX model on the CPU.
 3. **Aim.** [`aim/run.py`](aim/run.py) puts the bottom of each box on the floor and follows the fire over time. It needs 3 detections in 0.6 s before it treats a box as a fire. At 10 Hz, it sends a walk speed and a turn rate that bring the robot to the fire and turn it to face the fire.
 4. **Walk.** [`legs/run_policy.py`](legs/run_policy.py) runs the walking network at 25 Hz. It reads the IMU and the 12 joint angles, and it sends 12 joint targets over 2 CAN buses.
-5. **Spray.** The nozzle points where the robot faces. The pump on the trolley is not controlled by the software. The potentiometer sets its speed.
+5. **Spray.** The nozzle points where the robot faces. [`robot/pump.py`](robot/pump.py) switches the pump on and off. A potentiometer sets its speed by hand, and it stays fixed during a mission.
 6. **Check.** The robot watches the fire for 5 s. If a box does not get smaller after 15 s, the robot ignores it, because it is probably a lamp.
 
 [`robot/launch.py`](robot/launch.py) starts all programs and stops all of them when one fails. The robot e-stop cuts the leg drives.
@@ -117,6 +140,7 @@ To run the real robot, follow [docs/board_setup.md](docs/board_setup.md): SSH, i
 | [sim/locomotion](sim/locomotion/README.md), [policies](policies/README.md) | Walking policy training in Isaac Lab, and the trained policies |
 | [ASMR_Actuator_Test](ASMR_Actuator_Test/README.md) | Leg actuator bench tests, drive setup records, sim-versus-real GUI |
 | [cad](cad/README.md) | CAD files of the hardware team |
+| [tools/readme](tools/readme) | Scripts that rebuild the images and videos of this page |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says where to put new code and results.
 
