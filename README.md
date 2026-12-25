@@ -11,11 +11,12 @@
 
 Team SOBANG · Seoul National University · ASMR 2026 · final demo on 18 December 2026: candle out
 
+[![YouTube](https://img.shields.io/badge/YouTube-10%20weeks%20build-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=slZy8jG0mVs)
 [![Board](https://img.shields.io/badge/ROCK%203C-RK3566%20NPU-2f6690?style=flat-square)](docs/board_setup.md)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![License MIT](https://img.shields.io/badge/code-MIT-6e7781?style=flat-square)](LICENSE)
 
-[Design](docs/design.md) &nbsp;·&nbsp; [Run it on the robot](docs/board_setup.md)
+**[▶ Watch the video](https://www.youtube.com/watch?v=slZy8jG0mVs)** (1 min 06 s) &nbsp;·&nbsp; [Design](docs/design.md) &nbsp;·&nbsp; [Run it on the robot](docs/board_setup.md)
 
 <img src="docs/img/hero.webp" alt="Animation: a red humanoid robot walks up to burning steel letters that spell 소방, firefighting, stops, and sprays water until the last flame goes out." width="100%">
 
@@ -47,6 +48,10 @@ The robot uses our own legs, inspired by the Berkeley Humanoid Lite, a small ope
 At the final demo on 18 December 2026, the robot walked in its safety harness to a real candle, stopped and sprayed it until the flame went out. It did this in automatic mode and in manual mode.
 
 ## Demo
+
+<a href="https://www.youtube.com/watch?v=slZy8jG0mVs"><img src="https://img.youtube.com/vi/slZy8jG0mVs/maxresdefault.jpg" alt="YouTube video thumbnail: Building a Firefighting Humanoid Robot in 10 Weeks, SOBANG-I. Click to watch on YouTube." width="100%"></a>
+
+<sub><b><a href="https://www.youtube.com/watch?v=slZy8jG0mVs">▶ Building a Firefighting Humanoid Robot in 10 Weeks | SOBANG-I</a></b> (1 min 06 s, YouTube). Full 10-week build and final candle demo.</sub>
 
 <img src="docs/img/demo-extinguish.webp" alt="The real robot stands in its wheeled harness on the right. Water drops land on a black cloth around a burning candle on the left, until the flame goes out. An inset shows the candle larger." width="100%">
 
