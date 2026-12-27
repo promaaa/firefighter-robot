@@ -35,3 +35,6 @@ sim/locomotion/configs/policy_latest.yaml
 /outputs/
 
 *.patch
+
+# pytest temp directories written into the checkout (seen from a Windows run)
+*pytest-of-*/
